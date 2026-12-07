@@ -1,0 +1,12 @@
+COMO GERAR O APK (sem instalar nada no PC)
+1. Crie conta gratuita em github.com e um repositório novo (privado serve).
+2. Envie TODOS os arquivos desta pasta (incluindo a pasta oculta .github) para o repositório.
+3. Aba "Actions" > "Build APK" > "Run workflow". Espere uns 5 min.
+4. Baixe o artefato "ficha-treino-apk", extraia o app-debug.apk e instale no celular
+   (permita "instalar apps desconhecidos").
+5. Ao abrir o app pela primeira vez, permita as notificações.
+No Samsung: Configurações > Apps > Ficha de Treino > Bateria > "Sem restrições",
+para o alarme tocar com o app fechado.
+
+NOVO NO APP: ✏️ Editar este dia, 📚 Banco de exercícios e 🤖 Ficha por IA
+(copie o prompt, cole na IA que preferir, cole o código que ela devolver e importe).

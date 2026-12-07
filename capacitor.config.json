@@ -1,0 +1,6 @@
+{
+  "appId": "com.minhaficha.treino",
+  "appName": "Ficha de Treino",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0f172a" }
+}
