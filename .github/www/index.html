@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ficha de Treino + Alongamentos + Áudio</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-orange: #fb923c;
+            --accent-purple: #c084fc;
+            --accent-red: #f87171;
+            --accent-teal: #2dd4bf;
+            --rest-bg: #1e1b4b;
+            --rest-border: #3730a3;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px 12px 100px 12px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 3px;
+        }
+
+        .subtitle {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Nav Controls */
+        .nav-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-btn {
+            background: #334155;
+            color: var(--text-primary);
+            border: none;
+            border-radius: 8px;
+            width: 38px;
+            height: 38px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .day-info {
+            text-align: center;
+        }
+
+        .day-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .day-status {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .today-btn {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-top: 4px;
+            cursor: pointer;
+        }
+
+        /* Summary Box */
+        .summary-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+        }
+
+        .summary-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .aerobic-badge {
+            display: block;
+            background: rgba(251, 146, 60, 0.15);
+            color: var(--accent-orange);
+            border: 1px solid rgba(251, 146, 60, 0.3);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        /* Stretch Section Accordion */
+        .stretch-card {
+            background: rgba(45, 212, 191, 0.08);
+            border: 1px solid rgba(45, 212, 191, 0.3);
+            border-radius: 12px;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+        }
+
+        .stretch-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .stretch-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--accent-teal);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stretch-toggle-btn {
+            background: rgba(45, 212, 191, 0.2);
+            color: var(--accent-teal);
+            border: none;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .stretch-content {
+            display: none;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(45, 212, 191, 0.3);
+        }
+
+        .stretch-content.open {
+            display: block;
+        }
+
+        .stretch-block {
+            margin-bottom: 10px;
+        }
+
+        .stretch-block-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .stretch-list {
+            list-style: none;
+            padding-left: 0;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .stretch-list li {
+            position: relative;
+            padding-left: 14px;
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+
+        .stretch-list li::before {
+            content: "•";
+            color: var(--accent-teal);
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+
+        /* Exercise List & Cards */
+        .exercise-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .exercise-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: 12px;
+            padding: 14px;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .exercise-card.completed {
+            border-left-color: var(--accent-green);
+            opacity: 0.85;
+            background: #0f291e;
+        }
+
+        .exercise-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .exercise-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .exercise-tag {
+            font-size: 0.7rem;
+            background: #334155;
+            color: var(--text-secondary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .exercise-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .detail-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Series Tracker & Controls */
+        .series-tracker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            gap: 10px;
+        }
+
+        .series-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .series-badge {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .series-dots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .s-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #334155;
+            border: 1px solid #475569;
+        }
+
+        .s-dot.done {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 6px;
+        }
+
+        .action-btn {
+            background: var(--accent-blue);
+            color: #0f172a;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .action-btn.secondary {
+            background: #334155;
+            color: var(--text-primary);
+        }
+
+        .action-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Floating Active Timer Widget */
+        .timer-widget {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #1e293b;
+            border-top: 2px solid var(--accent-blue);
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
+            padding: 12px 20px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 999;
+        }
+
+        .timer-widget.active {
+            display: flex;
+        }
+
+        .timer-left {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .timer-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .timer-time {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--accent-green);
+            font-family: monospace;
+            line-height: 1.1;
+        }
+
+        .timer-time.warning {
+            color: var(--accent-orange);
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .t-btn {
+            background: #334155;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .t-btn.cancel {
+            background: rgba(248, 113, 113, 0.2);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .t-btn.add {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--accent-blue);
+            border: 1px solid var(--accent-blue);
+        }
+
+        /* Transition Notice Between Exercises */
+        .transition-card {
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px dashed var(--accent-blue);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--accent-blue);
+        }
+
+        .trans-btn {
+            background: var(--accent-blue);
+            color: #0f172a;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Rest Day Card */
+        .rest-day-card {
+            background: var(--rest-bg);
+            border: 1px solid var(--rest-border);
+            border-radius: 16px;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .rest-icon { font-size: 3rem; margin-bottom: 10px; }
+        .rest-title { font-size: 1.3rem; font-weight: 700; color: var(--accent-purple); margin-bottom: 8px; }
+        .rest-desc { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.4; }
+
+        .dots-container { display: flex; justify-content: center; gap: 6px; margin-top: 20px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; cursor: pointer; }
+        .dot.active { background: var(--accent-blue); width: 16px; border-radius: 4px; }
+    .ed-in{width:100%;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:8px;font-size:.85rem;margin:3px 0}
+        textarea.ed-in{min-height:170px;font-family:monospace;font-size:.72rem}
+        .ed-btn{background:#334155;color:#fff;border:none;border-radius:8px;padding:10px 12px;font-size:.8rem;font-weight:600;margin:3px 2px}
+        .ed-btn.pri{background:#0284c7}.ed-btn.red{background:#7f1d1d}
+        .ed-row{border:1px solid #334155;border-radius:10px;padding:8px;margin:8px 0}
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Ficha de Treino + Alongamentos</h1>
+            <div class="subtitle">Halteres, Fita TRX, Banco & Mobilidade</div>
+        </header>
+
+        <!-- Navigation -->
+        <div class="nav-container">
+            <button class="nav-btn" onclick="changeDay(-1)">&#10094;</button>
+            <div class="day-info">
+                <div class="day-name" id="dayName">Segunda-feira</div>
+                <div class="day-status" id="dayStatus">Hoje</div>
+                <button class="today-btn" id="todayBtn" onclick="goToToday()" style="display: none;">Voltar para Hoje</button>
+            </div>
+            <button class="nav-btn" onclick="changeDay(1)">&#10095;</button>
+        </div>
+
+        <!-- Dynamic Content -->
+        <div id="workoutContent"></div>
+
+        <!-- Dots -->
+        <div class="dots-container" id="dotsContainer"></div>
+        <div style="text-align:center;margin-top:18px;">
+            <button class="ed-btn pri" onclick="openDayEditor()">✏️ Editar este dia</button>
+            <button class="ed-btn pri" onclick="openAI()">🤖 Ficha por IA</button>
+            <button class="ed-btn" onclick="openBank()">📚 Banco</button>
+            <button class="ed-btn red" onclick="resetRoutine(true)">🔁 Zerar rotina</button>
+        </div>
+    </div>
+
+    <div id="modalBg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;overflow-y:auto;padding:12px;"><div id="modalBox" style="max-width:600px;margin:0 auto;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px;"></div></div>
+
+    <!-- Floating Timer Widget -->
+    <div class="timer-widget" id="timerWidget">
+        <div class="timer-left">
+            <span class="timer-label" id="timerLabel">Descanso da Série</span>
+            <span class="timer-time" id="timerDisplay">00:00</span>
+        </div>
+        <div class="timer-controls">
+            <button class="t-btn add" onclick="addTimerTime(15)">+15s</button>
+            <button class="t-btn cancel" onclick="stopTimer()">Pular</button>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_DATA = [
+            {
+                dayIndex: 0,
+                dayName: "Segunda-feira",
+                title: "Peito, Ombro e Tríceps",
+                isRest: false,
+                aerobic: "🏀 Basquete (2h) + 🚶 Caminhada (30 min)",
+                transitionSec: 150,
+                stretches: {
+                    dynamic: [
+                        "Rotação de ombros e braços em círculos (10x para frente / 10x para trás)",
+                        "Abraço dinâmico / Abertura de peitoral cruzando os braços (15 repetições)",
+                        "Rotação de punhos e flexão leve de cotovelos (10x cada lado)"
+                    ],
+                    static: [
+                        "Alongamento de Peitoral na parede ou batente da porta (30s cada lado)",
+                        "Alongamento de Tríceps atrás da cabeça puxando o cotovelo (30s cada braço)",
+                        "Alongamento do Deltóide/Ombro cruzando o braço na frente do peito (30s cada)"
+                    ]
+                },
+                exercises: [
+                    { id: "mon_1", name: "1. Supino Reto com Halteres", totalSets: 4, setsInfo: "4 x 8-12", restSec: 90, muscle: "Peito" },
+                    { id: "mon_2", name: "2. Supino Inclinado com Halteres", totalSets: 3, setsInfo: "3 x 10-12", restSec: 90, muscle: "Peito" },
+                    { id: "mon_3", name: "3. Crucifixo no Banco Inclinado", totalSets: 3, setsInfo: "3 x 10-12", restSec: 75, muscle: "Peito" },
+                    { id: "mon_4", name: "4. Flexão na Fita de Suspensão (TRX)", totalSets: 3, setsInfo: "3 x Falha", restSec: 90, muscle: "Peito" },
+                    { id: "mon_5", name: "5. Desenvolvimento com Halteres", totalSets: 3, setsInfo: "3 x 8-10", restSec: 90, muscle: "Ombro" },
+                    { id: "mon_6", name: "6. Elevação Lateral com Halteres", totalSets: 4, setsInfo: "4 x 12-15", restSec: 60, muscle: "Ombro" },
+                    { id: "mon_7", name: "7. Tríceps Coice / Extensão Curvado", totalSets: 3, setsInfo: "3 x 10-12", restSec: 60, muscle: "Tríceps" },
+                    { id: "mon_8", name: "8. Extensão de Tríceps no TRX", totalSets: 3, setsInfo: "3 x 10-12", restSec: 60, muscle: "Tríceps" }
+                ]
+            },
+            {
+                dayIndex: 1,
+                dayName: "Terça-feira",
+                title: "Descanso Total",
+                isRest: true,
+                restMessage: "Dia de regeneração muscular e articular. Sem musculação e sem corrida.",
+                stretches: {
+                    dynamic: ["Mobilidade leve de quadril e coluna (Gato-Camelo 10x)"],
+                    static: ["Alongamento leve de corpo inteiro e liberação miofascial rápida (opcional)"]
+                }
+            },
+            {
+                dayIndex: 2,
+                dayName: "Quarta-feira",
+                title: "Costas, Bíceps e Abdômen",
+                isRest: false,
+                aerobic: "🏃 Corrida 2 km + 🚶 Caminhada leve",
+                transitionSec: 150,
+                stretches: {
+                    dynamic: [
+                        "Mobilidade Gato-Camelo no solo para articulação da coluna (10 repetições)",
+                        "Rotação de tronco em pé / Torção lateral controlada (12 repetições)",
+                        "Puxada dinâmica sem carga no TRX ou barra leve (10 repetições)"
+                    ],
+                    static: [
+                        "Alongamento de Grande Dorsal / Costas pendurado no TRX ou segurando no banco (30s)",
+                        "Alongamento de Bíceps estendendo a mão para trás na parede (30s cada braço)",
+                        "Postura da Cobra (alongamento do reto abdominal e flexores) (30s)"
+                    ]
+                },
+                exercises: [
+                    { id: "wed_1", name: "1. Remada Inclinada com Halteres", totalSets: 4, setsInfo: "4 x 8-12", restSec: 90, muscle: "Costas" },
+                    { id: "wed_2", name: "2. Remada Unilateral (Serrote no Banco)", totalSets: 3, setsInfo: "3 x 10/lado", restSec: 90, muscle: "Costas" },
+                    { id: "wed_3", name: "3. Remada na Fita de Suspensão (TRX)", totalSets: 4, setsInfo: "4 x 10-12", restSec: 90, muscle: "Costas" },
+                    { id: "wed_4", name: "4. Crucifixo Inverso com Halteres", totalSets: 3, setsInfo: "3 x 12-15", restSec: 60, muscle: "Posterior" },
+                    { id: "wed_5", name: "5. Rosca Direta com Halteres", totalSets: 3, setsInfo: "3 x 10-12", restSec: 60, muscle: "Bíceps" },
+                    { id: "wed_6", name: "6. Rosca Martelo com Halteres", totalSets: 3, setsInfo: "3 x 10-12", restSec: 60, muscle: "Bíceps" },
+                    { id: "wed_7", name: "7. Rosca Bíceps na Fita (TRX)", totalSets: 2, setsInfo: "2 x 12", restSec: 60, muscle: "Bíceps" },
+                    { id: "wed_8", name: "8. Rodinha de Abdômen (Ab Wheel)", totalSets: 4, setsInfo: "4 x 10-15", restSec: 60, muscle: "Abdômen" }
+                ]
+            },
+            {
+                dayIndex: 3,
+                dayName: "Quinta-feira",
+                title: "Perna Completa",
+                isRest: false,
+                aerobic: "🚶 Caminhada (30 min)",
+                transitionSec: 150,
+                stretches: {
+                    dynamic: [
+                        "Agachamento peso do corpo profundo e controlado (10 repetições)",
+                        "Balanço de pernas frontal e lateral / Leg swings (10x cada perna)",
+                        "Rotação e mobilidade de tornozelos (10x cada lado)"
+                    ],
+                    static: [
+                        "Alongamento de Quadríceps em pé puxando o pé atrás (30s cada perna)",
+                        "Alongamento de Posterior/Isquiotibiais com pé no banco ou no chão (30s cada)",
+                        "Alongamento de Glúteo (Pornográfico/Figura 4 sentado no banco) (30s cada lado)",
+                        "Alongamento de Panturrilha na parede (30s cada perna)"
+                    ]
+                },
+                exercises: [
+                    { id: "thu_1", name: "1. Agachamento Taça (Goblet Squat)", totalSets: 4, setsInfo: "4 x 10-12", restSec: 120, muscle: "Quadríceps" },
+                    { id: "thu_2", name: "2. Afundo / Passada com Halteres", totalSets: 3, setsInfo: "3 x 10/perna", restSec: 90, muscle: "Quadríceps/Glúteo" },
+                    { id: "thu_3", name: "3. Stiff com Halteres", totalSets: 4, setsInfo: "4 x 10-12", restSec: 90, muscle: "Posterior" },
+                    { id: "thu_4", name: "4. Flexão Posterior na Fita (TRX)", totalSets: 3, setsInfo: "3 x 12", restSec: 75, muscle: "Posterior" },
+                    { id: "thu_5", name: "5. Elevação de Panturrilha em Pé", totalSets: 4, setsInfo: "4 x 15-20", restSec: 60, muscle: "Panturrilha" }
+                ]
+            },
+            {
+                dayIndex: 4,
+                dayName: "Sexta-feira",
+                title: "Superior / Braços & Ombro + Abdômen",
+                isRest: false,
+                aerobic: "🚶 Caminhada (30 min)",
+                transitionSec: 150,
+                stretches: {
+                    dynamic: [
+                        "Circondução de ombros e abdução horizontal de braços (12 repetições)",
+                        "Rotação externa de ombro dinâmica sem carga (10 repetições)",
+                        "Flexão e extensão dinâmica de cotovelos em pé (10 repetições)"
+                    ],
+                    static: [
+                        "Alongamento de Peitoral e Ombro na parede (30s cada lado)",
+                        "Alongamento de Tríceps e Bíceps (30s cada braço)",
+                        "Alongamento de Abdômen na postura da cobra ou extensão no banco (30s)"
+                    ]
+                },
+                exercises: [
+                    { id: "fri_1", name: "1. Supino Declinado com Halteres", totalSets: 3, setsInfo: "3 x 10", restSec: 90, muscle: "Peito" },
+                    { id: "fri_2", name: "2. Remada Curvada (Pegada Supinada)", totalSets: 3, setsInfo: "3 x 10", restSec: 90, muscle: "Costas" },
+                    { id: "fri_3", name: "3. Elevação Frontal com Halteres", totalSets: 3, setsInfo: "3 x 12", restSec: 60, muscle: "Ombro" },
+                    { id: "fri_4", name: "4. Elevação Lateral com Halteres", totalSets: 3, setsInfo: "3 x 12-15", restSec: 60, muscle: "Ombro" },
+                    { id: "fri_5", name: "5. Super-Série: Rosca Concentrada + Tríceps Teste", totalSets: 3, setsInfo: "3 x 10-12", restSec: 75, muscle: "Braços" },
+                    { id: "fri_6", name: "6. Rodinha de Abdômen (Ab Wheel)", totalSets: 3, setsInfo: "3 x 12-15", restSec: 60, muscle: "Abdômen" }
+                ]
+            },
+            {
+                dayIndex: 5,
+                dayName: "Sábado",
+                title: "🔥 Treino de Queima (Circuito / HIIT em Grupo)",
+                isRest: true,
+                restMessage: "Dia do treino em grupo intensivo (Esteira, Ski Erg, Remo, Saltos no Caixote).",
+                stretches: {
+                    dynamic: [
+                        "Polichinelos leves / Corrida estacionária rápida (1 a 2 minutos)",
+                        "Rotação articular completa (Tornozelos, Joelhos e Quadril)"
+                    ],
+                    static: [
+                        "Alongamento global de membros inferiores (Quadríceps, Isquiotibiais, Panturrilhas) (30s cada)",
+                        "Alongamento de Flexores do Quadril (Afundo ajoelhado estático) (30s cada lado)"
+                    ]
+                }
+            },
+            {
+                dayIndex: 6,
+                dayName: "Domingo",
+                title: "Descanso Total",
+                isRest: true,
+                restMessage: "Dia de regeneração e preparação para o ciclo da próxima semana.",
+                stretches: {
+                    dynamic: ["Caminhada leve recreativa (opcional)"],
+                    static: ["Alongamento relaxante e suave focado em mobilidade geral"]
+                }
+            }
+        ];
+
+        const DAY_NAMES = ["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado","Domingo"];
+        function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+        function stripNum(n){ return String(n||'').replace(/^\s*\d+\s*[.)-]\s*/,''); }
+        function repsOf(ex){ return String(ex.setsInfo||'').replace(/^\s*\d+\s*x\s*/i,''); }
+
+        function normalizeDay(d, i){
+            const hasEx = Array.isArray(d.exercises) && d.exercises.length > 0;
+            const isRest = d.isRest === true || !hasEx;
+            const st = d.stretches || {};
+            const out = {
+                dayIndex: i, dayName: DAY_NAMES[i],
+                title: d.title || (isRest ? 'Descanso' : 'Treino'),
+                isRest: isRest,
+                stretches: { dynamic: st.dynamic || [], static: st.static || [] }
+            };
+            if (isRest) {
+                out.restMessage = d.restMessage || 'Dia de descanso.';
+            } else {
+                out.aerobic = d.aerobic || '';
+                out.transitionSec = Number(d.transitionSec) || 150;
+                out.exercises = d.exercises.map((e, n) => {
+                    const sets = Math.max(1, parseInt(e.totalSets || e.sets) || 3);
+                    const reps = e.reps != null ? e.reps : (repsOf(e) || '10-12');
+                    return {
+                        id: 'd' + i + '_' + n,
+                        name: stripNum(e.name) || 'Exercício',
+                        muscle: e.muscle || '',
+                        totalSets: sets,
+                        setsInfo: sets + ' x ' + reps,
+                        restSec: Math.max(10, parseInt(e.restSec) || 60)
+                    };
+                });
+            }
+            return out;
+        }
+
+        function loadData(){
+            try {
+                const s = JSON.parse(localStorage.getItem('workout_data') || 'null');
+                if (Array.isArray(s) && s.length === 7) return s;
+            } catch (e) {}
+            return DEFAULT_DATA.map((d, i) => normalizeDay(d, i));
+        }
+        function saveData(){ localStorage.setItem('workout_data', JSON.stringify(workoutData)); }
+
+        function loadBank(){
+            try {
+                const s = JSON.parse(localStorage.getItem('exercise_bank') || 'null');
+                if (Array.isArray(s)) return s;
+            } catch (e) {}
+            const seen = {}, b = [];
+            DEFAULT_DATA.forEach(d => (d.exercises || []).forEach(e => {
+                const n = stripNum(e.name);
+                if (!seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; b.push({ name: n, muscle: e.muscle || '' }); }
+            }));
+            return b;
+        }
+        function saveBank(){ localStorage.setItem('exercise_bank', JSON.stringify(exerciseBank)); }
+        function addToBank(name, muscle){
+            name = stripNum(name).trim();
+            if (!name) return;
+            if (!exerciseBank.some(x => x.name.toLowerCase() === name.toLowerCase())) {
+                exerciseBank.push({ name: name, muscle: muscle || '' });
+                saveBank();
+            }
+        }
+        function syncBankFromData(){ workoutData.forEach(d => (d.exercises || []).forEach(e => addToBank(e.name, e.muscle))); }
+
+        let workoutData = loadData();
+        let exerciseBank = loadBank();
+
+        function getTodayIndex() {
+            const systemDay = new Date().getDay();
+            return systemDay === 0 ? 6 : systemDay - 1;
+        }
+
+        const todayIndex = getTodayIndex();
+        let currentIndex = todayIndex;
+
+        let userProgress = JSON.parse(localStorage.getItem('workout_progress') || '{}');
+
+        function saveProgress() {
+            localStorage.setItem('workout_progress', JSON.stringify(userProgress));
+        }
+
+        // --- SISTEMA DE ÁUDIO & VIBRAÇÃO ---
+        let audioCtx = null;
+
+        function unlockAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playAlarmSound() {
+            try {
+                unlockAudioContext();
+                const now = audioCtx.currentTime;
+                const tones = [880, 1174.66, 1760];
+
+                tones.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + (idx * 0.25));
+
+                    gain.gain.setValueAtTime(0, now + (idx * 0.25));
+                    gain.gain.linearRampToValueAtTime(1.0, now + (idx * 0.25) + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + (idx * 0.25) + 0.22);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now + (idx * 0.25));
+                    osc.stop(now + (idx * 0.25) + 0.25);
+                });
+            } catch (e) {
+                console.log("Erro no áudio:", e);
+            }
+        }
+
+        function triggerVibrate() {
+            if ("vibrate" in navigator) {
+                navigator.vibrate([500, 200, 500, 200, 800]);
+            }
+        }
+
+
+        // --- NOTIFICAÇÃO NATIVA (funciona com o app em segundo plano) ---
+        const LN = (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || null;
+        const TIMER_NOTIF_ID = 1001;
+
+        async function setupNative() {
+            if (!LN) return;
+            try {
+                await LN.requestPermissions();
+                await LN.createChannel({
+                    id: 'timer_alarm', name: 'Fim do descanso',
+                    importance: 5, visibility: 1, vibration: true, lights: true
+                });
+            } catch (e) { console.log('setupNative', e); }
+        }
+
+        async function scheduleNative(endTime, label) {
+            if (!LN) return;
+            try {
+                await LN.cancel({ notifications: [{ id: TIMER_NOTIF_ID }] });
+                await LN.schedule({ notifications: [{
+                    id: TIMER_NOTIF_ID,
+                    title: '⏰ Acabou o descanso!',
+                    body: 'Hora da próxima série. ' + label,
+                    channelId: 'timer_alarm',
+                    schedule: { at: new Date(endTime), allowWhileIdle: true }
+                }]});
+            } catch (e) { console.log('scheduleNative', e); }
+        }
+
+        async function cancelNative() {
+            if (!LN) return;
+            try { await LN.cancel({ notifications: [{ id: TIMER_NOTIF_ID }] }); } catch (e) {}
+        }
+
+        // --- EDITOR / BANCO / IA ---
+        function openModal(html){ document.getElementById('modalBox').innerHTML = html; document.getElementById('modalBg').style.display = 'block'; document.getElementById('modalBg').scrollTop = 0; }
+        function closeModal(){ document.getElementById('modalBg').style.display = 'none'; }
+
+        let draft = null;
+        function openDayEditor(){ draft = JSON.parse(JSON.stringify(workoutData[currentIndex])); renderDayEditor(); }
+
+        function renderDayEditor(){
+            const d = draft;
+            const lbl = 'font-size:.72rem;color:#94a3b8;';
+            let h = `<h3 style="margin-bottom:8px">✏️ Editar ${esc(d.dayName)}</h3>
+                <label style="${lbl}">Título do dia</label>
+                <input class="ed-in" value="${esc(d.title)}" oninput="draft.title=this.value">
+                <label style="font-size:.85rem;display:block;margin:6px 0"><input type="checkbox" ${d.isRest ? 'checked' : ''} onchange="draft.isRest=this.checked;if(!draft.exercises)draft.exercises=[];renderDayEditor()"> Dia de descanso</label>`;
+            if (d.isRest) {
+                h += `<label style="${lbl}">Mensagem</label><input class="ed-in" value="${esc(d.restMessage || '')}" oninput="draft.restMessage=this.value">`;
+            } else {
+                h += `<label style="${lbl}">Aeróbico / observação</label><input class="ed-in" value="${esc(d.aerobic || '')}" oninput="draft.aerobic=this.value">`;
+                (d.exercises || []).forEach((e, i) => {
+                    h += `<div class="ed-row">
+                        <input class="ed-in" placeholder="Nome" value="${esc(e.name)}" oninput="draft.exercises[${i}].name=this.value">
+                        <input class="ed-in" placeholder="Músculo" value="${esc(e.muscle)}" oninput="draft.exercises[${i}].muscle=this.value">
+                        <div style="display:flex;gap:6px">
+                            <input class="ed-in" type="number" min="1" placeholder="Séries" value="${e.totalSets}" oninput="draft.exercises[${i}].totalSets=parseInt(this.value)||1">
+                            <input class="ed-in" placeholder="Reps (8-12)" value="${esc(e.reps != null ? e.reps : repsOf(e))}" oninput="draft.exercises[${i}].reps=this.value">
+                            <input class="ed-in" type="number" min="10" placeholder="Desc. (s)" value="${e.restSec}" oninput="draft.exercises[${i}].restSec=parseInt(this.value)||60">
+                        </div>
+                        <button class="ed-btn" onclick="moveEx(${i},-1)">↑</button>
+                        <button class="ed-btn" onclick="moveEx(${i},1)">↓</button>
+                        <button class="ed-btn red" onclick="draft.exercises.splice(${i},1);renderDayEditor()">🗑 Remover</button>
+                    </div>`;
+                });
+                h += `<label style="${lbl}">Adicionar exercício (busque no banco ou digite um novo)</label>
+                    <input class="ed-in" list="bankList" id="addEx" placeholder="Nome do exercício">
+                    <datalist id="bankList">${exerciseBank.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist>
+                    <button class="ed-btn pri" onclick="addExToDraft()">+ Adicionar</button>`;
+            }
+            h += `<div style="margin-top:12px"><button class="ed-btn pri" onclick="saveDayEditor()">💾 Salvar</button> <button class="ed-btn" onclick="closeModal()">Cancelar</button></div>`;
+            openModal(h);
+        }
+        function moveEx(i, dir){
+            const a = draft.exercises, j = i + dir;
+            if (j < 0 || j >= a.length) return;
+            const t = a[i]; a[i] = a[j]; a[j] = t;
+            renderDayEditor();
+        }
+        function addExToDraft(){
+            const name = document.getElementById('addEx').value.trim();
+            if (!name) return;
+            const b = exerciseBank.find(x => x.name.toLowerCase() === stripNum(name).toLowerCase());
+            if (!draft.exercises) draft.exercises = [];
+            draft.exercises.push({ name: name, muscle: b ? b.muscle : '', totalSets: 3, reps: '10-12', restSec: 60 });
+            renderDayEditor();
+        }
+        function saveDayEditor(){
+            const old = workoutData[currentIndex];
+            (old.exercises || []).forEach(e => { delete userProgress[e.id]; });
+            saveProgress();
+            workoutData[currentIndex] = normalizeDay(draft, currentIndex);
+            saveData(); syncBankFromData(); closeModal(); renderDay();
+        }
+
+        function openBank(){
+            let h = `<h3 style="margin-bottom:8px">📚 Banco de exercícios (${exerciseBank.length})</h3>`;
+            exerciseBank.forEach((b, i) => {
+                h += `<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+                    <div style="flex:1;font-size:.82rem">${esc(b.name)} <span style="color:#94a3b8">· ${esc(b.muscle)}</span></div>
+                    <button class="ed-btn red" onclick="exerciseBank.splice(${i},1);saveBank();openBank()">🗑</button></div>`;
+            });
+            h += `<input class="ed-in" id="bkName" placeholder="Nome do exercício">
+                <input class="ed-in" id="bkMus" placeholder="Músculo">
+                <button class="ed-btn pri" onclick="addToBank(document.getElementById('bkName').value,document.getElementById('bkMus').value);openBank()">+ Adicionar ao banco</button>
+                <button class="ed-btn" onclick="closeModal()">Fechar</button>`;
+            openModal(h);
+        }
+
+        function buildPrompt(){
+            const bank = exerciseBank.map(b => b.name + ' (' + b.muscle + ')').join('; ');
+            return `Você é um personal trainer. Monte uma ficha de treino semanal (7 dias, de segunda a domingo) para mim.
+
+MEUS DADOS: [escreva aqui: objetivo, nível, quantos dias treino, equipamentos disponíveis, lesões, tempo por treino]
+
+Regras:
+- Responda SOMENTE com JSON válido, sem texto antes ou depois e sem explicações.
+- Use exatamente este formato:
+{"days":[{"dayName":"Segunda-feira","title":"Peito, Ombro e Tríceps","isRest":false,"aerobic":"Caminhada 30 min","stretches":{"dynamic":["Rotação de ombros 10x"],"static":["Alongamento de peitoral 30s"]},"exercises":[{"name":"Supino Reto com Halteres","muscle":"Peito","sets":4,"reps":"8-12","restSec":90}]},{"dayName":"Terça-feira","title":"Descanso","isRest":true,"restMessage":"Dia de descanso.","stretches":{"dynamic":[],"static":[]}}]}
+- O array "days" deve ter exatamente 7 itens (Segunda a Domingo). Dias de descanso usam isRest true e não têm "exercises".
+- "restSec" é o descanso entre as séries, em segundos.
+- Prefira exercícios do meu banco quando fizer sentido (pode sugerir novos): ${bank}`;
+        }
+
+        function openAI(){
+            openModal(`<h3 style="margin-bottom:8px">🤖 Ficha por IA</h3>
+                <div style="font-size:.8rem;color:#94a3b8;margin-bottom:6px">1) Copie o prompt, preencha "MEUS DADOS" e cole no ChatGPT, Claude, Gemini etc.</div>
+                <textarea class="ed-in" id="aiPrompt" readonly>${esc(buildPrompt())}</textarea>
+                <button class="ed-btn pri" onclick="copyText('aiPrompt')">📋 Copiar prompt</button>
+                <div style="font-size:.8rem;color:#94a3b8;margin:10px 0 6px">2) Cole aqui o código que a IA devolveu:</div>
+                <textarea class="ed-in" id="aiJson" placeholder='{"days":[ ... ]}'></textarea>
+                <button class="ed-btn pri" onclick="importJson()">📥 Importar ficha</button>
+                <button class="ed-btn" onclick="exportJson()">📤 Mostrar ficha atual (copiar)</button>
+                <button class="ed-btn" onclick="copyText('aiJson')">📋 Copiar</button>
+                <button class="ed-btn" onclick="closeModal()">Fechar</button>
+                <div id="aiMsg" style="font-size:.85rem;margin-top:8px"></div>`);
+        }
+        function copyText(id){
+            const el = document.getElementById(id);
+            el.removeAttribute('readonly'); el.select(); el.setSelectionRange(0, 999999);
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) {}
+            if (!ok && navigator.clipboard) navigator.clipboard.writeText(el.value);
+            document.getElementById('aiMsg').innerText = '✅ Copiado!';
+        }
+        function exportJson(){
+            const days = workoutData.map(d => {
+                const o = { dayName: d.dayName, title: d.title, isRest: !!d.isRest, stretches: d.stretches };
+                if (d.isRest) o.restMessage = d.restMessage;
+                else {
+                    o.aerobic = d.aerobic || '';
+                    o.exercises = d.exercises.map(e => ({ name: e.name, muscle: e.muscle, sets: e.totalSets, reps: repsOf(e), restSec: e.restSec }));
+                }
+                return o;
+            });
+            document.getElementById('aiJson').value = JSON.stringify({ days: days }, null, 1);
+        }
+        function importJson(){
+            const t = document.getElementById('aiJson').value;
+            const msg = document.getElementById('aiMsg');
+            try {
+                const cands = [t.indexOf('{'), t.indexOf('[')].filter(x => x >= 0).sort((a, b) => a - b);
+                const end = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+                if (!cands.length || end < cands[0]) throw new Error('Não encontrei o código da ficha no texto colado.');
+                const obj = JSON.parse(t.slice(cands[0], end + 1));
+                const days = Array.isArray(obj) ? obj : obj.days;
+                if (!Array.isArray(days) || days.length !== 7) throw new Error('A ficha precisa ter 7 dias (segunda a domingo).');
+                if (!confirm('Substituir a ficha atual pela nova?')) return;
+                workoutData = days.map((d, i) => normalizeDay(d, i));
+                userProgress = {}; saveProgress(); saveData(); syncBankFromData();
+                closeModal(); renderDay();
+            } catch (e) { msg.innerText = '❌ ' + e.message; }
+        }
+
+        // --- ZERAR ROTINA ---
+        function resetRoutine(ask) {
+            if (ask && !confirm('Zerar todos os exercícios marcados?')) return;
+            userProgress = {};
+            saveProgress();
+            renderDay();
+        }
+
+        function autoResetNewDay() {
+            const d = new Date();
+            const key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+            if (localStorage.getItem('last_open_day') !== key) {
+                if (localStorage.getItem('last_open_day')) { userProgress = {}; saveProgress(); }
+                localStorage.setItem('last_open_day', key);
+            }
+        }
+        autoResetNewDay();
+        setupNative();
+
+        // --- ENGINE DO TIMER ---
+        let timerInterval = null;
+
+        function getActiveTimer() {
+            const saved = localStorage.getItem('active_timer_state');
+            return saved ? JSON.parse(saved) : null;
+        }
+
+        function setActiveTimer(endTime, label) {
+            localStorage.setItem('active_timer_state', JSON.stringify({ endTime, label }));
+        }
+
+        function clearActiveTimer() {
+            localStorage.removeItem('active_timer_state');
+        }
+
+        function startTimer(seconds, label) {
+            unlockAudioContext();
+            const endTime = Date.now() + (seconds * 1000);
+            setActiveTimer(endTime, label);
+            scheduleNative(endTime, label);
+            runTimerEngine();
+        }
+
+        function addTimerTime(seconds) {
+            const current = getActiveTimer();
+            if (current) {
+                const newEndTime = current.endTime + (seconds * 1000);
+                setActiveTimer(newEndTime, current.label);
+                scheduleNative(newEndTime, current.label);
+                runTimerEngine();
+            }
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            clearActiveTimer();
+            cancelNative();
+            document.getElementById('timerWidget').classList.remove('active');
+        }
+
+        function runTimerEngine() {
+            clearInterval(timerInterval);
+            const timerState = getActiveTimer();
+            if (!timerState) {
+                document.getElementById('timerWidget').classList.remove('active');
+                return;
+            }
+
+            document.getElementById('timerLabel').innerText = timerState.label;
+            document.getElementById('timerWidget').classList.add('active');
+
+            const tick = () => {
+                const state = getActiveTimer();
+                if (!state) {
+                    clearInterval(timerInterval);
+                    document.getElementById('timerWidget').classList.remove('active');
+                    return;
+                }
+
+                const now = Date.now();
+                const diffMs = state.endTime - now;
+                const remainingSec = Math.max(0, Math.ceil(diffMs / 1000));
+
+                const mins = Math.floor(remainingSec / 60);
+                const secs = remainingSec % 60;
+                const displayStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                
+                const displayEl = document.getElementById('timerDisplay');
+                displayEl.innerText = displayStr;
+
+                if (remainingSec <= 10) {
+                    displayEl.classList.add('warning');
+                } else {
+                    displayEl.classList.remove('warning');
+                }
+
+                if (diffMs <= 0) {
+                    stopTimer();
+                    playAlarmSound();
+                    triggerVibrate();
+                }
+            };
+
+            tick();
+            timerInterval = setInterval(tick, 250);
+        }
+
+        document.addEventListener('touchstart', unlockAudioContext, { once: true });
+        document.addEventListener('click', unlockAudioContext, { once: true });
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                autoResetNewDay(); renderDay();
+                runTimerEngine();
+            }
+        });
+
+        // Toggle do Card de Alongamento
+        function toggleStretchCard() {
+            const content = document.getElementById('stretchContent');
+            const btn = document.getElementById('stretchToggleBtn');
+            if (content.classList.contains('open')) {
+                content.classList.remove('open');
+                btn.innerText = 'Mostrar';
+            } else {
+                content.classList.add('open');
+                btn.innerText = 'Ocultar';
+            }
+        }
+
+        // Renderização do Treino
+        function completeSet(exId, totalSets, restSec) {
+            unlockAudioContext();
+            if (!userProgress[exId]) userProgress[exId] = 0;
+            
+            if (userProgress[exId] < totalSets) {
+                userProgress[exId] += 1;
+                saveProgress();
+                renderDay();
+
+                if (userProgress[exId] < totalSets) {
+                    startTimer(restSec, `Descanso Série ${userProgress[exId]}/${totalSets}`);
+                } else {
+                    startTimer(150, "Transição para o Próximo Exercício");
+                }
+            }
+        }
+
+        function resetExercise(exId) {
+            userProgress[exId] = 0;
+            saveProgress();
+            renderDay();
+        }
+
+        function startTransitionTimer(sec) {
+            unlockAudioContext();
+            startTimer(sec, "Troca de Exercício / Ajuste");
+        }
+
+        function renderDots() {
+            const container = document.getElementById('dotsContainer');
+            container.innerHTML = '';
+            workoutData.forEach((_, idx) => {
+                const dot = document.createElement('div');
+                dot.className = `dot ${idx === currentIndex ? 'active' : ''}`;
+                dot.onclick = () => jumpToDay(idx);
+                container.appendChild(dot);
+            });
+        }
+
+        function renderDay() {
+            const data = workoutData[currentIndex];
+
+            document.getElementById('dayName').innerText = data.dayName;
+            
+            const dayStatusEl = document.getElementById('dayStatus');
+            const todayBtnEl = document.getElementById('todayBtn');
+
+            if (currentIndex === todayIndex) {
+                dayStatusEl.innerText = "• HOJE •";
+                dayStatusEl.style.color = "var(--accent-green)";
+                todayBtnEl.style.display = "none";
+            } else {
+                dayStatusEl.innerText = currentIndex < todayIndex ? "Dia Passado" : "Próximo Dia";
+                dayStatusEl.style.color = "var(--text-secondary)";
+                todayBtnEl.style.display = "inline-block";
+            }
+
+            const contentEl = document.getElementById('workoutContent');
+
+            // Renderiza o Card de Alongamentos específicos do dia
+            let stretchHtml = '';
+            if (data.stretches) {
+                const dynList = data.stretches.dynamic.map(item => `<li>${item}</li>`).join('');
+                const statList = data.stretches.static.map(item => `<li>${item}</li>`).join('');
+
+                stretchHtml = `
+                    <div class="stretch-card">
+                        <div class="stretch-header" onclick="toggleStretchCard()">
+                            <div class="stretch-title">🤸‍♂️ Alongamentos & Mobilidade do Dia</div>
+                            <button class="stretch-toggle-btn" id="stretchToggleBtn">Mostrar</button>
+                        </div>
+                        <div class="stretch-content" id="stretchContent">
+                            <div class="stretch-block">
+                                <div class="stretch-block-title">⚡ PRÉ-TREINO (Dinâmicos / Mobilidade - 3 a 5 min):</div>
+                                <ul class="stretch-list">${dynList}</ul>
+                            </div>
+                            <div class="stretch-block">
+                                <div class="stretch-block-title">🧘‍♂️ PÓS-TREINO (Estáticos / Relaxamento - 30s cada):</div>
+                                <ul class="stretch-list">${statList}</ul>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (data.isRest) {
+                contentEl.innerHTML = `
+                    <div class="rest-day-card">
+                        <div class="rest-icon">${currentIndex === 5 ? '🔥' : '🧘‍♂️'}</div>
+                        <div class="rest-title">${data.title}</div>
+                        <div class="rest-desc">${data.restMessage}</div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        ${stretchHtml}
+                    </div>
+                `;
+            } else {
+                let exercisesHtml = '';
+
+                data.exercises.forEach((ex, idx) => {
+                    const currentDone = userProgress[ex.id] || 0;
+                    const isFinished = currentDone >= ex.totalSets;
+
+                    let dotsHtml = '';
+                    for (let s = 1; s <= ex.totalSets; s++) {
+                        dotsHtml += `<div class="s-dot ${s <= currentDone ? 'done' : ''}"></div>`;
+                    }
+
+                    exercisesHtml += `
+                        <div class="exercise-card ${isFinished ? 'completed' : ''}">
+                            <div class="exercise-header">
+                                <div class="exercise-name">${idx + 1}. ${ex.name}</div>
+                                <span class="exercise-tag">${ex.muscle}</span>
+                            </div>
+
+                            <div class="exercise-details">
+                                <div class="detail-item">📊 Reps: <span class="detail-value">${ex.setsInfo}</span></div>
+                                <div class="detail-item">⏱️ Descanso: <span class="detail-value">${ex.restSec}s</span></div>
+                            </div>
+
+                            <div class="series-tracker">
+                                <div class="series-info">
+                                    <span class="series-badge">${currentDone}/${ex.totalSets} Séries</span>
+                                    <div class="series-dots">${dotsHtml}</div>
+                                </div>
+                                <div class="btn-group">
+                                    ${!isFinished ? `
+                                        <button class="action-btn" onclick="completeSet('${ex.id}', ${ex.totalSets}, ${ex.restSec})">
+                                            ▶️ Descansar
+                                        </button>
+                                    ` : `
+                                        <button class="action-btn secondary" onclick="resetExercise('${ex.id}')">
+                                            🔄 Refazer
+                                        </button>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    if (idx < data.exercises.length - 1) {
+                        exercisesHtml += `
+                            <div class="transition-card">
+                                <span>🔄 Transição: ~2,5 min</span>
+                                <button class="trans-btn" onclick="startTransitionTimer(${data.transitionSec})">⏱️ Iniciar Troca</button>
+                            </div>
+                        `;
+                    }
+                });
+
+                contentEl.innerHTML = `
+                    <div class="summary-card">
+                        <div class="summary-title">${data.title}</div>
+                        ${data.aerobic ? `<div class="aerobic-badge">${data.aerobic}</div>` : ''}
+                    </div>
+                    ${stretchHtml}
+                    <div class="exercise-list">
+                        ${exercisesHtml}
+                    </div>
+                `;
+            }
+
+            renderDots();
+        }
+
+        function changeDay(step) {
+            currentIndex = (currentIndex + step + 7) % 7;
+            renderDay();
+        }
+
+        function jumpToDay(index) {
+            currentIndex = index;
+            renderDay();
+        }
+
+        function goToToday() {
+            currentIndex = todayIndex;
+            renderDay();
+        }
+
+        renderDay();
+        runTimerEngine();
+    </script>
+</body>
+</html>
