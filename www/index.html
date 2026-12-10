@@ -505,6 +505,7 @@
             <button class="ed-btn pri" onclick="openDayEditor()">✏️ Editar este dia</button>
             <button class="ed-btn pri" onclick="openAI()">🤖 Ficha por IA</button>
             <button class="ed-btn" onclick="openBank()">📚 Banco</button>
+            <button class="ed-btn" onclick="testAlarm()">🔔 Testar alarme</button>
             <button class="ed-btn red" onclick="resetRoutine(true)">🔁 Zerar rotina</button>
         </div>
     </div>
@@ -815,37 +816,76 @@
 
 
         // --- NOTIFICAÇÃO NATIVA (funciona com o app em segundo plano) ---
-        const LN = (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || null;
+        function getLN() { return (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || null; }
         const TIMER_NOTIF_ID = 1001;
+        let nativeReady = false;
 
-        async function setupNative() {
-            if (!LN) return;
+        function toast(m) {
+            let t = document.getElementById('toastMsg');
+            if (!t) {
+                t = document.createElement('div'); t.id = 'toastMsg';
+                t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:12px;border-radius:10px;z-index:200;font-size:.85rem;white-space:pre-line';
+                document.body.appendChild(t);
+            }
+            t.innerText = m; t.style.display = 'block';
+            clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 9000);
+        }
+
+        async function ensureNative() {
+            const LN = getLN();
+            if (!LN) return 'sem_plugin';
             try {
-                await LN.requestPermissions();
-                await LN.createChannel({
-                    id: 'timer_alarm', name: 'Fim do descanso',
-                    importance: 5, visibility: 1, vibration: true, lights: true
-                });
-            } catch (e) { console.log('setupNative', e); }
+                let p = await LN.checkPermissions();
+                if (p.display !== 'granted') p = await LN.requestPermissions();
+                if (p.display !== 'granted') return 'sem_permissao';
+                if (!nativeReady) {
+                    await LN.createChannel({ id: 'timer_alarm', name: 'Fim do descanso', description: 'Avisa quando o descanso acaba',
+                        importance: 5, visibility: 1, vibration: true, lights: true });
+                    nativeReady = true;
+                }
+                try {
+                    const ex = await LN.checkExactNotificationSetting();
+                    if (ex.exact_alarm !== 'granted') return 'sem_alarme_exato';
+                } catch (e) {}
+                return 'ok';
+            } catch (e) { return 'erro: ' + ((e && e.message) || e); }
         }
 
         async function scheduleNative(endTime, label) {
-            if (!LN) return;
+            const st = await ensureNative();
+            if (st === 'sem_plugin') { toast('⚠️ O alarme nativo não carregou. Reinstale o APK novo.'); return st; }
+            if (st === 'sem_permissao') { toast('⚠️ Notificações bloqueadas. Ative em Configurações > Apps > Ficha de Treino > Notificações.'); return st; }
+            if (st.indexOf('erro') === 0) { toast('⚠️ ' + st); return st; }
+            const LN = getLN();
             try {
                 await LN.cancel({ notifications: [{ id: TIMER_NOTIF_ID }] });
                 await LN.schedule({ notifications: [{
                     id: TIMER_NOTIF_ID,
                     title: '⏰ Acabou o descanso!',
-                    body: 'Hora da próxima série. ' + label,
+                    body: 'Hora da próxima série. ' + (label || ''),
                     channelId: 'timer_alarm',
                     schedule: { at: new Date(endTime), allowWhileIdle: true }
                 }]});
-            } catch (e) { console.log('scheduleNative', e); }
+            } catch (e) { toast('⚠️ Erro ao agendar: ' + ((e && e.message) || e)); return 'erro'; }
+            if (st === 'sem_alarme_exato') toast('⚠️ "Alarmes e lembretes" está desativado: o aviso pode atrasar. Toque em 🔔 Testar alarme para abrir essa configuração.');
+            return st;
         }
 
         async function cancelNative() {
+            const LN = getLN();
             if (!LN) return;
             try { await LN.cancel({ notifications: [{ id: TIMER_NOTIF_ID }] }); } catch (e) {}
+        }
+
+        async function setupNative() { await ensureNative(); }
+
+        async function testAlarm() {
+            const st = await scheduleNative(Date.now() + 10000, 'Teste');
+            if (st === 'sem_alarme_exato') {
+                try { await getLN().changeExactNotificationSetting(); } catch (e) {}
+                return;
+            }
+            if (st === 'ok') toast('✅ Teste agendado.\nSaia do app agora e abra o Instagram: em 10 segundos deve tocar.');
         }
 
         // --- EDITOR / BANCO / IA ---
