@@ -505,6 +505,8 @@
             <button class="ed-btn pri" onclick="openDayEditor()">✏️ Editar este dia</button>
             <button class="ed-btn pri" onclick="openAI()">🤖 Ficha por IA</button>
             <button class="ed-btn" onclick="openBank()">📚 Banco</button>
+            <button class="ed-btn" onclick="openPhotos()">📷 Fotos</button>
+            <button class="ed-btn" onclick="testAlarm()">🔔 Testar alarme</button>
             <button class="ed-btn red" onclick="resetRoutine(true)">🔁 Zerar rotina</button>
         </div>
     </div>
@@ -815,37 +817,85 @@
 
 
         // --- NOTIFICAÇÃO NATIVA (funciona com o app em segundo plano) ---
-        const LN = (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || null;
+        function getLN() { return (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || null; }
         const TIMER_NOTIF_ID = 1001;
+        let nativeReady = false;
 
-        async function setupNative() {
-            if (!LN) return;
+        function toast(m) {
+            let t = document.getElementById('toastMsg');
+            if (!t) {
+                t = document.createElement('div'); t.id = 'toastMsg';
+                t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:12px;border-radius:10px;z-index:200;font-size:.85rem;white-space:pre-line';
+                document.body.appendChild(t);
+            }
+            t.innerText = m; t.style.display = 'block';
+            clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 9000);
+        }
+
+        async function ensureNative() {
+            const LN = getLN();
+            if (!LN) return 'sem_plugin';
             try {
-                await LN.requestPermissions();
-                await LN.createChannel({
-                    id: 'timer_alarm', name: 'Fim do descanso',
-                    importance: 5, visibility: 1, vibration: true, lights: true
-                });
-            } catch (e) { console.log('setupNative', e); }
+                let p = await LN.checkPermissions();
+                if (p.display !== 'granted') p = await LN.requestPermissions();
+                if (p.display !== 'granted') return 'sem_permissao';
+                if (!nativeReady && window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'android') {
+                    await LN.createChannel({ id: 'timer_alarm', name: 'Fim do descanso', description: 'Avisa quando o descanso acaba',
+                        importance: 5, visibility: 1, vibration: true, lights: true });
+                    nativeReady = true;
+                }
+                try {
+                    const ex = await LN.checkExactNotificationSetting();
+                    if (ex.exact_alarm !== 'granted') return 'sem_alarme_exato';
+                } catch (e) {}
+                return 'ok';
+            } catch (e) { return 'erro: ' + ((e && e.message) || e); }
         }
 
         async function scheduleNative(endTime, label) {
-            if (!LN) return;
+            const st = await ensureNative();
+            if (st === 'sem_plugin') { toast('⚠️ O alarme nativo não carregou. Reinstale o APK novo.'); return st; }
+            if (st === 'sem_permissao') { toast('⚠️ Notificações bloqueadas. Ative em Configurações > Apps > Ficha de Treino > Notificações.'); return st; }
+            if (st.indexOf('erro') === 0) { toast('⚠️ ' + st); return st; }
+            const LN = getLN();
             try {
                 await LN.cancel({ notifications: [{ id: TIMER_NOTIF_ID }] });
                 await LN.schedule({ notifications: [{
                     id: TIMER_NOTIF_ID,
                     title: '⏰ Acabou o descanso!',
-                    body: 'Hora da próxima série. ' + label,
+                    body: 'Hora da próxima série. ' + (label || ''),
                     channelId: 'timer_alarm',
                     schedule: { at: new Date(endTime), allowWhileIdle: true }
                 }]});
-            } catch (e) { console.log('scheduleNative', e); }
+            } catch (e) { toast('⚠️ Erro ao agendar: ' + ((e && e.message) || e)); return 'erro'; }
+            if (st === 'sem_alarme_exato') toast('⚠️ "Alarmes e lembretes" está desativado: o aviso pode atrasar. Toque em 🔔 Testar alarme para abrir essa configuração.');
+            return st;
         }
 
         async function cancelNative() {
+            const LN = getLN();
             if (!LN) return;
             try { await LN.cancel({ notifications: [{ id: TIMER_NOTIF_ID }] }); } catch (e) {}
+        }
+
+        async function setupNative() { await ensureNative(); }
+
+        async function testAlarm() {
+            const st = await scheduleNative(Date.now() + 10000, 'Teste');
+            if (st === 'sem_alarme_exato') {
+                try { await getLN().changeExactNotificationSetting(); } catch (e) {}
+                return;
+            }
+            if (st === 'ok') toast('✅ Teste agendado.\nSaia do app agora e abra o Instagram: em 10 segundos deve tocar.');
+        }
+
+        // --- BIBLIOTECA DE EXERCÍCIOS (nomes em português; fonte dos nomes: spittfit.com) ---
+        const LIBRARY = [["Supino reto com barra","Peito"],["Supino inclinado com barra","Peito"],["Supino declinado com barra","Peito"],["Supino reto com halteres","Peito"],["Supino inclinado com halteres","Peito"],["Supino declinado com halteres","Peito"],["Supino no chão com halteres","Peito"],["Supino no chão unilateral com halter","Peito"],["Crucifixo no chão com halteres","Peito"],["Supino reto unilateral com halter","Peito"],["Supino reto com halteres pegada neutra","Peito"],["Supino com compressão (squeeze press)","Peito"],["Supino reto no Smith","Peito"],["Supino inclinado no Smith","Peito"],["Supino na máquina","Peito"],["Supino inclinado na máquina","Peito"],["Supino no cabo","Peito"],["Crucifixo em pé no cabo","Peito"],["Crucifixo no cabo de baixo para cima","Peito"],["Crucifixo no cabo de cima para baixo","Peito"],["Peck deck (voador)","Peito"],["Crucifixo reto com halteres","Peito"],["Crucifixo inclinado com halteres","Peito"],["Supino com compressão no chão com halteres","Peito"],["Flexão de braço","Peito"],["Flexão de braço inclinada","Peito"],["Flexão de braço declinada","Peito"],["Flexão de braço com joelhos apoiados","Peito"],["Flexão de braço aberta","Peito"],["Supino com elástico","Peito"],["Crucifixo com elástico","Peito"],["Supino na fita de suspensão (TRX)","Peito"],["Mergulho nas paralelas com foco no peito","Peito"],["Supino no chão unilateral com kettlebell","Peito"],["Supino no chão com kettlebell (duas mãos)","Peito"],["Barra fixa","Costas"],["Barra fixa supinada","Costas"],["Barra fixa pegada neutra","Costas"],["Barra fixa assistida","Costas"],["Barra fixa assistida com elástico","Costas"],["Puxada alta pegada aberta","Costas"],["Puxada alta pegada neutra","Costas"],["Puxada alta supinada","Costas"],["Puxada alta unilateral","Costas"],["Puxada no cabo ajoelhado","Costas"],["Pulldown de braços estendidos no cabo","Costas"],["Pullover na máquina","Costas"],["Pullover no chão com halter","Costas"],["Pullover com halter","Costas"],["Remada curvada com barra","Costas"],["Remada curvada supinada com barra","Costas"],["Remada Pendlay","Costas"],["Remada landmine","Costas"],["Remada cavalinho (T-bar)","Costas"],["Remada cavalinho com apoio no peito","Costas"],["Remada unilateral com halter (serrote)","Costas"],["Remada curvada com halteres","Costas"],["Remada com halteres apoiado no peito","Costas"],["Remada inclinada com halteres","Costas"],["Remada sentada no cabo","Costas"],["Remada sentada no cabo pegada aberta","Costas"],["Remada unilateral no cabo","Costas"],["Remada na máquina","Costas"],["Remada articulada na máquina (unilateral)","Costas"],["Remada invertida com joelhos flexionados","Costas"],["Remada invertida","Costas"],["Remada na fita de suspensão (TRX)","Costas"],["Remada com elástico","Costas"],["Puxada com elástico","Costas"],["Pullover no chão com kettlebell","Costas"],["Remada unilateral com kettlebell","Costas"],["Remada com kettlebell (duas mãos)","Costas"],["Desenvolvimento em pé com barra","Ombros"],["Desenvolvimento unilateral com halter semiajoelhado","Ombros"],["Desenvolvimento sentado com barra","Ombros"],["Desenvolvimento em pé com halteres","Ombros"],["Desenvolvimento sentado com halteres","Ombros"],["Desenvolvimento Arnold","Ombros"],["Desenvolvimento com halteres pegada neutra","Ombros"],["Desenvolvimento unilateral com halter","Ombros"],["Desenvolvimento landmine semiajoelhado","Ombros"],["Desenvolvimento landmine em pé","Ombros"],["Desenvolvimento na máquina","Ombros"],["Desenvolvimento no Smith","Ombros"],["Elevação lateral com halteres","Ombros"],["Elevação lateral unilateral com halter","Ombros"],["Elevação lateral sentado com halteres","Ombros"],["Elevação lateral no cabo","Ombros"],["Elevação lateral unilateral no cabo","Ombros"],["Elevação lateral na máquina","Ombros"],["Elevação lateral com elástico","Ombros"],["Elevação frontal com halteres","Ombros"],["Elevação frontal no cabo","Ombros"],["Elevação frontal com anilha","Ombros"],["Crucifixo inverso com halteres","Ombros"],["Remada para deltoide posterior com halteres","Ombros"],["Anjo invertido de bruços","Ombros"],["Elevação em T de bruços","Ombros"],["Crucifixo inverso no cabo","Ombros"],["Crucifixo inverso na máquina","Ombros"],["Face pull","Ombros"],["Abertura com elástico (band pull-apart)","Ombros"],["Flexão pike com joelhos flexionados","Ombros"],["Flexão escapular","Ombros"],["Flexão pike","Ombros"],["Flexão em parada de mão com apoio na parede","Ombros"],["Rotação externa no cabo","Ombros"],["Rotação externa com elástico","Ombros"],["Rotação externa deitado de lado com halter","Ombros"],["Levels of Hell (especial SPIT)","Ombros"],["Desenvolvimento unilateral com kettlebell","Ombros"],["Desenvolvimento unilateral com kettlebell semiajoelhado","Ombros"],["Elevação lateral unilateral com kettlebell","Ombros"],["Encolhimento com barra","Trapézio"],["Encolhimento com halteres","Trapézio"],["Encolhimento com barra hexagonal","Trapézio"],["Encolhimento no cabo","Trapézio"],["Encolhimento no Smith","Trapézio"],["Encolhimento na máquina","Trapézio"],["Encolhimento unilateral com halter","Trapézio"],["Encolhimento inclinado com halteres","Trapézio"],["Elevação em Y de bruços","Trapézio"],["Elevação em Y no banco inclinado com halteres","Trapézio"],["Elevação em Y no cabo","Trapézio"],["Barra fixa escapular","Trapézio"],["Deslizamento escapular na parede","Trapézio"],["Encolhimento unilateral com kettlebell","Trapézio"],["Rosca na barra com peso do corpo","Bíceps"],["Rosca drag com barra","Bíceps"],["Rosca direta com barra","Bíceps"],["Rosca direta com barra W (EZ)","Bíceps"],["Rosca direta com halteres","Bíceps"],["Rosca alternada com halteres","Bíceps"],["Rosca sentado com halteres","Bíceps"],["Rosca inclinada com halteres","Bíceps"],["Rosca martelo","Bíceps"],["Rosca martelo cruzada","Bíceps"],["Rosca concentrada","Bíceps"],["Rosca Scott com halter","Bíceps"],["Rosca Scott com barra W (EZ)","Bíceps"],["Rosca Scott na máquina","Bíceps"],["Rosca no cabo","Bíceps"],["Rosca martelo na corda","Bíceps"],["Rosca unilateral no cabo","Bíceps"],["Rosca no cabo alto","Bíceps"],["Rosca bayesiana no cabo","Bíceps"],["Rosca spider","Bíceps"],["Rosca Zottman","Bíceps"],["Rosca com elástico","Bíceps"],["Rosca de bíceps na fita (TRX)","Bíceps"],["Rosca 21 (especial SPIT)","Bíceps"],["Rosca martelo com kettlebell","Bíceps"],["Rosca unilateral com kettlebell","Bíceps"],["Mergulho no banco (tríceps)","Tríceps"],["Tríceps na corda no cabo","Tríceps"],["Tríceps pulley com barra reta","Tríceps"],["Tríceps pulley com barra V","Tríceps"],["Tríceps unilateral no cabo","Tríceps"],["Tríceps pulley pegada invertida","Tríceps"],["Extensão de tríceps acima da cabeça no cabo","Tríceps"],["Extensão unilateral de tríceps acima da cabeça no cabo","Tríceps"],["Tríceps francês com halter","Tríceps"],["Tríceps francês unilateral com halter","Tríceps"],["Tríceps testa com halteres","Tríceps"],["Tríceps testa com barra W (EZ)","Tríceps"],["Tríceps testa no cabo","Tríceps"],["Tríceps coice com halter","Tríceps"],["Tríceps coice no cabo","Tríceps"],["Supino fechado","Tríceps"],["Flexão de braço fechada","Tríceps"],["Extensão de tríceps na barra com peso do corpo","Tríceps"],["Flexão diamante","Tríceps"],["Mergulho nas paralelas (tríceps)","Tríceps"],["Mergulho assistido (tríceps)","Tríceps"],["Extensão de tríceps na máquina","Tríceps"],["Tríceps pulley com elástico","Tríceps"],["Extensão de tríceps acima da cabeça com elástico","Tríceps"],["Extensão de tríceps na fita (TRX)","Tríceps"],["Extensão de tríceps acima da cabeça com kettlebell","Tríceps"],["Extensão de tríceps no chão com kettlebell","Tríceps"],["Rosca de punho com halter","Antebraço e pegada"],["Rosca de punho com barra","Antebraço e pegada"],["Rosca de punho no cabo","Antebraço e pegada"],["Rosca de punho inversa com halter","Antebraço e pegada"],["Rosca de punho inversa com barra","Antebraço e pegada"],["Rosca inversa com barra","Antebraço e pegada"],["Rosca inversa com barra W (EZ)","Antebraço e pegada"],["Rosca inversa no cabo","Antebraço e pegada"],["Pronação do antebraço com halter","Antebraço e pegada"],["Supinação do antebraço com halter","Antebraço e pegada"],["Rolo de punho (wrist roller)","Antebraço e pegada"],["Aperto com hand grip","Antebraço e pegada"],["Pinça com anilha (isometria)","Antebraço e pegada"],["Suspensão na barra","Antebraço e pegada"],["Suspensão na barra com toalha","Antebraço e pegada"],["Segurar halteres parado (farmer hold)","Antebraço e pegada"],["Segurar halter de um lado parado (suitcase hold)","Antebraço e pegada"],["Extensão de dedos com elástico","Antebraço e pegada"],["Agachamento livre com barra","Quadríceps"],["Agachamento frontal","Quadríceps"],["Agachamento taça (goblet squat)","Quadríceps"],["Agachamento taça com calcanhar elevado","Quadríceps"],["Agachamento Kang taça com halter","Quadríceps"],["Agachamento Kang taça com kettlebell","Quadríceps"],["Agachamento frontal com halteres","Quadríceps"],["Agachamento taça com kettlebell","Quadríceps"],["Agachamento no caixote","Quadríceps"],["Agachamento com safety bar","Quadríceps"],["Agachamento no Smith","Quadríceps"],["Agachamento hack","Quadríceps"],["Agachamento pêndulo","Quadríceps"],["Agachamento com cinto (belt squat)","Quadríceps"],["Leg press","Quadríceps"],["Leg press unilateral","Quadríceps"],["Cadeira extensora","Quadríceps"],["Cadeira extensora unilateral","Quadríceps"],["Extensão de joelho sentado no cabo","Quadríceps"],["Nórdico reverso","Quadríceps"],["Agachamento dividido","Quadríceps"],["Agachamento búlgaro","Quadríceps"],["Afundo reverso com peso do corpo","Quadríceps"],["Agachamento dividido com peso do corpo","Quadríceps"],["Afundo reverso","Quadríceps"],["Afundo frontal","Quadríceps"],["Passada (avanço caminhando)","Quadríceps"],["Afundo reverso com barra","Quadríceps"],["Subida no banco (step-up)","Quadríceps"],["Subida no banco com peso do corpo","Quadríceps"],["Subida lateral no banco","Quadríceps"],["Agachamento com pausa (peso do corpo)","Quadríceps"],["Agachamento com peso do corpo","Quadríceps"],["Agachamento unilateral assistido","Quadríceps"],["Cadeirinha na parede","Quadríceps"],["Agachamento com elástico","Quadríceps"],["Agachamento espanhol","Quadríceps"],["Extensão terminal de joelho com elástico","Quadríceps"],["Descida do degrau com apoio","Quadríceps"],["Afundo reverso com kettlebell","Quadríceps"],["Agachamento dividido com kettlebell","Quadríceps"],["Stiff com barra","Posteriores de coxa"],["Stiff com halteres","Posteriores de coxa"],["Stiff unilateral","Posteriores de coxa"],["Stiff com apoio (kickstand)","Posteriores de coxa"],["Stiff com kettlebell","Posteriores de coxa"],["Stiff no Smith","Posteriores de coxa"],["Stiff no cabo","Posteriores de coxa"],["Good morning (bom dia)","Posteriores de coxa"],["Good morning com elástico","Posteriores de coxa"],["Cadeira flexora","Posteriores de coxa"],["Mesa flexora","Posteriores de coxa"],["Flexora em pé","Posteriores de coxa"],["Cadeira flexora unilateral","Posteriores de coxa"],["Mesa flexora unilateral","Posteriores de coxa"],["Flexão de joelho na bola suíça","Posteriores de coxa"],["Ponte com caminhada para posteriores","Posteriores de coxa"],["Flexão de joelho com sliders","Posteriores de coxa"],["Flexão de joelho na fita (TRX)","Posteriores de coxa"],["Nórdico (flexão nórdica de posteriores)","Posteriores de coxa"],["Nórdico assistido","Posteriores de coxa"],["Glute-ham raise (GHD)","Posteriores de coxa"],["Flexão de joelho com elástico","Posteriores de coxa"],["Stiff com apoio (kickstand) com kettlebell","Posteriores de coxa"],["Elevação pélvica com barra","Glúteos"],["Elevação pélvica com halter","Glúteos"],["Elevação pélvica na máquina","Glúteos"],["Elevação pélvica no Smith","Glúteos"],["Elevação pélvica unilateral","Glúteos"],["Ponte de glúteo","Glúteos"],["Ponte de glúteo com barra","Glúteos"],["Ponte de glúteo unilateral","Glúteos"],["Ponte de glúteo com mini band","Glúteos"],["Frog pump (ponte com pés unidos)","Glúteos"],["Pull-through no cabo","Glúteos"],["Coice de glúteo no cabo","Glúteos"],["Coice de glúteo na máquina","Glúteos"],["Coice de glúteo com elástico","Glúteos"],["Extensão de quadril em quatro apoios","Glúteos"],["Levantamento terra sumô","Glúteos"],["Levantamento terra com kettlebell","Glúteos"],["Levantamento terra com barra hexagonal","Glúteos"],["Levantamento terra convencional","Glúteos"],["Agachamento sumô taça","Glúteos"],["Afundo reverso com passada longa","Glúteos"],["Cadeira abdutora","Quadril e adutores"],["Abdução de quadril em pé no cabo","Quadril e adutores"],["Abdução de quadril deitado de lado","Quadril e adutores"],["Caminhada lateral com elástico","Quadril e adutores"],["Monster walk","Quadril e adutores"],["Clamshell (concha)","Quadril e adutores"],["Clamshell com elástico","Quadril e adutores"],["Fire hydrant (hidrante)","Quadril e adutores"],["Abdução de quadril sentado com elástico","Quadril e adutores"],["Cadeira adutora","Quadril e adutores"],["Adução de quadril em pé no cabo","Quadril e adutores"],["Adução de quadril deitado de lado","Quadril e adutores"],["Prancha Copenhagen (alavanca curta)","Quadril e adutores"],["Prancha Copenhagen (alavanca longa)","Quadril e adutores"],["Isometria apertando a bola entre as pernas","Quadril e adutores"],["Afundo lateral","Quadril e adutores"],["Afundo lateral com peso do corpo","Quadril e adutores"],["Agachamento cossaco","Quadril e adutores"],["Panturrilha em pé na máquina","Panturrilha e canelas"],["Panturrilha sentado na máquina","Panturrilha e canelas"],["Panturrilha no leg press","Panturrilha e canelas"],["Panturrilha no Smith","Panturrilha e canelas"],["Panturrilha em pé com halter","Panturrilha e canelas"],["Panturrilha unilateral","Panturrilha e canelas"],["Panturrilha com peso do corpo","Panturrilha e canelas"],["Panturrilha burrinho (donkey)","Panturrilha e canelas"],["Panturrilha sentado com halter","Panturrilha e canelas"],["Panturrilha unilateral com joelho flexionado","Panturrilha e canelas"],["Panturrilha com elástico","Panturrilha e canelas"],["Elevação de tibial na parede","Panturrilha e canelas"],["Elevação de tibial na máquina","Panturrilha e canelas"],["Dorsiflexão com elástico","Panturrilha e canelas"],["Caminhada nos calcanhares","Panturrilha e canelas"],["Panturrilha em pé com kettlebell","Panturrilha e canelas"],["Prancha","Core e abdômen"],["Prancha com antebraços","Core e abdômen"],["Prancha lateral","Core e abdômen"],["Prancha lateral com joelho apoiado","Core e abdômen"],["Dead bug","Core e abdômen"],["Bird dog","Core e abdômen"],["Isometria hollow body","Core e abdômen"],["Prancha do urso (bear plank)","Core e abdômen"],["Prancha com toque no ombro","Core e abdômen"],["Pallof press","Core e abdômen"],["Pallof press com elástico","Core e abdômen"],["Pallof press semiajoelhado","Core e abdômen"],["Lenhador no cabo (wood chop)","Core e abdômen"],["Lift no cabo (cable lift)","Core e abdômen"],["Abdominal no cabo","Core e abdômen"],["Abdominal na máquina","Core e abdômen"],["Abdominal tradicional","Core e abdômen"],["Abdominal infra (reverso)","Core e abdômen"],["Elevação de joelhos suspenso","Core e abdômen"],["Elevação de pernas suspenso","Core e abdômen"],["Elevação de joelhos na cadeira romana","Core e abdômen"],["Elevação de pernas deitado","Core e abdômen"],["Rodinha de abdômen (ab wheel)","Core e abdômen"],["Rollout na bola suíça","Core e abdômen"],["Stir the pot na bola suíça","Core e abdômen"],["Abdominal na bola suíça","Core e abdômen"],["Abdominal bicicleta","Core e abdômen"],["Rotação russa (russian twist)","Core e abdômen"],["Escalador (mountain climber)","Core e abdômen"],["Caminhada com halter de um lado (suitcase carry)","Core e abdômen"],["Caminhada com kettlebell de um lado (suitcase carry)","Core e abdômen"],["Extensão lombar a 45 graus","Lombar"],["Extensão lombar horizontal","Lombar"],["Extensão lombar na máquina","Lombar"],["Hiperextensão reversa","Lombar"],["Extensão de tronco de bruços","Lombar"],["Quatro apoios com braço e perna opostos","Lombar"],["Treino de dobradiça de quadril (hip hinge)","Lombar"],["Good morning sentado","Lombar"],["Isometria de flexão de pescoço","Pescoço"],["Isometria de extensão de pescoço","Pescoço"],["Isometria de flexão lateral de pescoço","Pescoço"],["Isometria de rotação de pescoço","Pescoço"],["Retração de queixo (chin tuck)","Pescoço"],["Swing com kettlebell","Corpo inteiro e condicionamento"],["Clean com kettlebell","Corpo inteiro e condicionamento"],["Clean and press com kettlebell","Corpo inteiro e condicionamento"],["Thruster com halteres","Corpo inteiro e condicionamento"],["Clean and press com halteres","Corpo inteiro e condicionamento"],["Levantamento turco (Turkish get-up)","Corpo inteiro e condicionamento"],["Caminhada do fazendeiro (farmer carry)","Corpo inteiro e condicionamento"],["Caminhada com kettlebell na posição frontal","Corpo inteiro e condicionamento"],["Caminhada com peso acima da cabeça","Corpo inteiro e condicionamento"],["Empurrar trenó","Corpo inteiro e condicionamento"],["Puxar trenó","Corpo inteiro e condicionamento"],["Arrastar trenó de costas","Corpo inteiro e condicionamento"],["Burpee","Corpo inteiro e condicionamento"],["Burpee com salto horizontal","Corpo inteiro e condicionamento"],["Wall ball","Corpo inteiro e condicionamento"],["Arremesso de medicine ball no chão (slam)","Corpo inteiro e condicionamento"],["Cordas navais (battle ropes)","Corpo inteiro e condicionamento"],["Remo ergométrico","Corpo inteiro e condicionamento"],["Ergômetro de esqui (ski erg)","Corpo inteiro e condicionamento"],["Bicicleta air bike","Corpo inteiro e condicionamento"],["Bicicleta ergométrica","Corpo inteiro e condicionamento"],["Caminhada na esteira","Corpo inteiro e condicionamento"],["Corrida na esteira","Corpo inteiro e condicionamento"],["Simulador de escada","Corpo inteiro e condicionamento"],["Elíptico","Corpo inteiro e condicionamento"],["Pular corda","Corpo inteiro e condicionamento"],["Salto no caixote (box jump)","Corpo inteiro e condicionamento"],["Salto horizontal","Corpo inteiro e condicionamento"],["Corrida ao ar livre","Corpo inteiro e condicionamento"],["Caminhada ao ar livre","Corpo inteiro e condicionamento"],["Ciclismo ao ar livre","Corpo inteiro e condicionamento"]];
+        function allNames(){ const s = new Set(); exerciseBank.forEach(b => s.add(b.name)); LIBRARY.forEach(l => s.add(l[0])); return Array.from(s); }
+        function importLibrary(){
+            let n = 0;
+            LIBRARY.forEach(l => { if (!exerciseBank.some(x => x.name.toLowerCase() === l[0].toLowerCase())) { exerciseBank.push({ name: l[0], muscle: l[1] }); n++; } });
+            saveBank(); openBank(); toast('✅ ' + n + ' exercício(s) adicionados ao banco.');
         }
 
         // --- EDITOR / BANCO / IA ---
@@ -875,6 +925,7 @@
                             <input class="ed-in" placeholder="Reps (8-12)" value="${esc(e.reps != null ? e.reps : repsOf(e))}" oninput="draft.exercises[${i}].reps=this.value">
                             <input class="ed-in" type="number" min="10" placeholder="Desc. (s)" value="${e.restSec}" oninput="draft.exercises[${i}].restSec=parseInt(this.value)||60">
                         </div>
+                        <button class="ed-btn" onclick="pickPhotoFor(${i})">📷 Foto</button>
                         <button class="ed-btn" onclick="moveEx(${i},-1)">↑</button>
                         <button class="ed-btn" onclick="moveEx(${i},1)">↓</button>
                         <button class="ed-btn red" onclick="draft.exercises.splice(${i},1);renderDayEditor()">🗑 Remover</button>
@@ -882,7 +933,7 @@
                 });
                 h += `<label style="${lbl}">Adicionar exercício (busque no banco ou digite um novo)</label>
                     <input class="ed-in" list="bankList" id="addEx" placeholder="Nome do exercício">
-                    <datalist id="bankList">${exerciseBank.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist>
+                    <datalist id="bankList">${allNames().map(nm => `<option value="${esc(nm)}">`).join('')}</datalist>
                     <button class="ed-btn pri" onclick="addExToDraft()">+ Adicionar</button>`;
             }
             h += `<div style="margin-top:12px"><button class="ed-btn pri" onclick="saveDayEditor()">💾 Salvar</button> <button class="ed-btn" onclick="closeModal()">Cancelar</button></div>`;
@@ -897,7 +948,8 @@
         function addExToDraft(){
             const name = document.getElementById('addEx').value.trim();
             if (!name) return;
-            const b = exerciseBank.find(x => x.name.toLowerCase() === stripNum(name).toLowerCase());
+            let b = exerciseBank.find(x => x.name.toLowerCase() === stripNum(name).toLowerCase());
+            if (!b) { const l = LIBRARY.find(x => x[0].toLowerCase() === stripNum(name).toLowerCase()); if (l) b = { muscle: l[1] }; }
             if (!draft.exercises) draft.exercises = [];
             draft.exercises.push({ name: name, muscle: b ? b.muscle : '', totalSets: 3, reps: '10-12', restSec: 60 });
             renderDayEditor();
@@ -920,6 +972,7 @@
             h += `<input class="ed-in" id="bkName" placeholder="Nome do exercício">
                 <input class="ed-in" id="bkMus" placeholder="Músculo">
                 <button class="ed-btn pri" onclick="addToBank(document.getElementById('bkName').value,document.getElementById('bkMus').value);openBank()">+ Adicionar ao banco</button>
+                <button class="ed-btn" onclick="importLibrary()">📥 Importar biblioteca (392)</button>
                 <button class="ed-btn" onclick="closeModal()">Fechar</button>`;
             openModal(h);
         }
@@ -989,6 +1042,94 @@ Regras:
             } catch (e) { msg.innerText = '❌ ' + e.message; }
         }
 
+        // --- FOTOS DOS EXERCÍCIOS (guardadas no aparelho, ligadas pelo nome do exercício) ---
+        function slug(s){ return stripNum(String(s||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
+        function photoKeyFor(name){
+            const c = [slug(name), slug(String(name||'').replace(/\([^)]*\)/g,''))];
+            for (const k of c) { if (k && photoKeys.has(k)) return k; }
+            return null;
+        }
+        const PH = {
+            db: null,
+            open() { return new Promise((res, rej) => { if (this.db) return res(this.db); const r = indexedDB.open('treino_fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => { this.db = r.result; res(r.result); }; r.onerror = () => rej(r.error); }); },
+            async put(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('p', 'readwrite'); t.objectStore('p').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+            async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('p').objectStore('p').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+            async keys() { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('p').objectStore('p').getAllKeys(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+            async clear() { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('p', 'readwrite'); t.objectStore('p').clear(); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+        };
+        let photoKeys = new Set();
+        async function refreshPhotoKeys(){ try { photoKeys = new Set(await PH.keys()); } catch (e) { photoKeys = new Set(); } renderDay(); }
+
+        function fileToDataUrl(file){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); }); }
+        async function shrinkImage(file){
+            const url = await fileToDataUrl(file);
+            if (file.type === 'image/gif') return url;
+            if (file.type === 'image/webp') {
+                try {
+                    const head = new TextDecoder('latin1').decode(await file.slice(0, 65536).arrayBuffer());
+                    if (head.indexOf('ANIM') >= 0) return url; // WebP animado: mantém a animação
+                } catch (e) {}
+            }
+            return new Promise(res => {
+                const img = new Image();
+                img.onload = () => {
+                    const k = Math.min(1, 900 / Math.max(img.width, img.height));
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    res(c.toDataURL('image/jpeg', 0.82));
+                };
+                img.onerror = () => res(url);
+                img.src = url;
+            });
+        }
+        function pickFiles(cb, multiple){
+            const i = document.createElement('input');
+            i.type = 'file'; i.accept = 'image/*'; i.multiple = !!multiple; i.style.display = 'none';
+            i.onchange = () => { cb(i.files); setTimeout(() => i.remove(), 1000); };
+            document.body.appendChild(i); i.click();
+        }
+        async function importPhotos(files){
+            let n = 0;
+            for (const f of files) {
+                if (!f.type.startsWith('image/')) continue;
+                const k = slug(f.name.replace(/\.[^.]+$/, ''));
+                if (!k) continue;
+                try { await PH.put(k, await shrinkImage(f)); n++; } catch (e) {}
+            }
+            await refreshPhotoKeys();
+            openPhotos('✅ ' + n + ' foto(s) salva(s).');
+        }
+        function pickPhotoFor(i){
+            const k = slug(draft.exercises[i].name);
+            if (!k) { toast('Dê um nome ao exercício antes de escolher a foto.'); return; }
+            pickFiles(async fs => {
+                if (!fs[0]) return;
+                try { await PH.put(k, await shrinkImage(fs[0])); photoKeys.add(k); renderDay(); toast('✅ Foto salva.'); }
+                catch (e) { toast('⚠️ Não consegui salvar a foto.'); }
+            }, false);
+        }
+        async function showPhoto(k){
+            const d = await PH.get(k);
+            if (!d) return;
+            let name = k;
+            workoutData.forEach(day => (day.exercises || []).forEach(e => { if (photoKeyFor(e.name) === k) name = e.name; }));
+            openModal(`<h3 style="margin-bottom:8px">${esc(name)}</h3><img src="${d}" style="width:100%;border-radius:10px"><div style="margin-top:10px"><button class="ed-btn" onclick="closeModal()">Fechar</button></div>`);
+        }
+        function openPhotos(msg){
+            const all = [];
+            workoutData.forEach(d => (d.exercises || []).forEach(e => { if (!all.some(x => slug(x.name) === slug(e.name))) all.push(e); }));
+            const missing = all.filter(e => !photoKeyFor(e.name));
+            let h = `<h3 style="margin-bottom:8px">📷 Fotos dos exercícios</h3>
+                ${msg ? `<div style="margin-bottom:8px">${msg}</div>` : ''}
+                <div style="font-size:.8rem;color:#94a3b8;margin-bottom:8px">Escolha várias fotos de uma vez. O nome do arquivo deve ser o nome do exercício, por exemplo "Supino Reto com Halteres.jpg". Maiúsculas, acentos, espaços e símbolos como / : ( ) não importam.</div>
+                <button class="ed-btn pri" onclick="pickFiles(importPhotos,true)">📷 Importar fotos</button>
+                <div style="font-size:.85rem;margin:10px 0 4px">Com foto: ${all.length - missing.length} de ${all.length} exercícios</div>`;
+            if (missing.length) h += `<div style="font-size:.78rem;color:#94a3b8">Sem foto:<br>${missing.map(e => esc(e.name)).join('<br>')}</div>`;
+            h += `<div style="margin-top:10px"><button class="ed-btn red" onclick="if(confirm('Apagar todas as fotos?')){PH.clear().then(refreshPhotoKeys).then(()=>openPhotos('Fotos apagadas.'))}">🗑 Apagar todas</button> <button class="ed-btn" onclick="closeModal()">Fechar</button></div>`;
+            openModal(h);
+        }
+
         // --- ZERAR ROTINA ---
         function resetRoutine(ask) {
             if (ask && !confirm('Zerar todos os exercícios marcados?')) return;
@@ -1007,6 +1148,7 @@ Regras:
         }
         autoResetNewDay();
         setupNative();
+        refreshPhotoKeys();
 
         // --- ENGINE DO TIMER ---
         let timerInterval = null;
@@ -1231,7 +1373,7 @@ Regras:
                     exercisesHtml += `
                         <div class="exercise-card ${isFinished ? 'completed' : ''}">
                             <div class="exercise-header">
-                                <div class="exercise-name">${idx + 1}. ${ex.name}</div>
+                                <div class="exercise-name">${idx + 1}. ${ex.name}${photoKeyFor(ex.name) ? ` <span onclick="showPhoto('${photoKeyFor(ex.name)}')" style="cursor:pointer;font-size:1.1rem">🖼️</span>` : ''}</div>
                                 <span class="exercise-tag">${ex.muscle}</span>
                             </div>
 
