@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ficha Studio</title>
+<style>
+:root{--bg:#0d120e;--c:#151c16;--b:#243026;--a:#c8f560;--t:#f1f5ec;--m:#8b978b}
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--t);padding:env(safe-area-inset-top) 12px calc(90px + env(safe-area-inset-bottom));max-width:760px;margin:auto}
+button{font:inherit;cursor:pointer;background:var(--c);border:1px solid var(--b);color:var(--t);border-radius:10px;padding:9px 12px;font-size:.78rem}
+.pri{background:var(--a)!important;color:#101a05!important;border-color:var(--a)!important;font-weight:700}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.lg{letter-spacing:3px;font-size:.8rem}.lg b{color:var(--a)}
+h1{font-size:1.7rem;margin:4px 0 14px}h1 span{color:var(--a)}h2{font-size:1.3rem;margin:4px 0}
+nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+nav button{flex:0 0 auto;min-width:58px;border-radius:12px;font-size:.85rem}nav small{display:block;font-size:.62rem;opacity:.7}
+.m,small{color:var(--m);font-size:.72rem}nav .pri small{color:#101a05}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.card{display:flex;gap:10px;background:var(--c);border:1px solid var(--b);border-radius:16px;padding:10px;margin:10px 0;position:relative}
+.ph{width:92px;height:70px;object-fit:cover;border-radius:10px;background:#0a0e0a}
+.fotos .card{flex-direction:column}.fotos .ph,.fotos .pw{width:100%;height:auto}
+.inf{flex:1;min-width:0}.inf b{font-size:.95rem}
+.st{display:flex;gap:12px;margin:8px 0;flex-wrap:wrap}.st div{font-size:.58rem;color:var(--m)}.st b{display:block;font-size:.9rem;color:var(--t)}
+.st input{width:64px;background:#0a0e0a;color:var(--t);border:1px solid var(--b);border-radius:6px;padding:5px;display:block}
+.dots span{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid var(--m);margin-right:5px}.dots .d{background:var(--a);border-color:var(--a)}
+.bt{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.x{position:absolute;top:6px;right:6px}
+#timer{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:var(--a);color:#101a05;border-radius:14px;padding:12px;display:none;justify-content:space-between;align-items:center;font-weight:700;z-index:50}
+#timer button{background:#101a05;color:var(--a);border:0}
+#modal{display:none;position:fixed;inset:0;background:#000d;z-index:60;overflow:auto;padding:12px}
+#mbox{max-width:620px;margin:auto;background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px}
+.in{width:100%;background:#0a0e0a;color:var(--t);border:1px solid var(--b);border-radius:8px;padding:10px;margin:4px 0}
+textarea.in{min-height:170px;font-size:.75rem}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:6px 0}.chips button{flex:0 0 auto}
+.row{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--b)}.row .ph{width:64px;height:48px}
+</style></head><body>
+<div id="app"></div><div id="timer"></div><div id="modal"><div id="mbox"></div></div>
+<script src="catalogo.js"></script>
+<script>
+const $=s=>document.querySelector(s),DN=['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'];
+const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fm=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'),uid=()=>Math.random().toString(36).slice(2,9);
+let custom=JSON.parse(localStorage.getItem('custom')||'[]'),T=JSON.parse(localStorage.getItem('tm')||'null'),ti,R=null;
+const all=()=>CAT.concat(custom),find=k=>all().find(x=>x[3]===k);
+const mk=(n,s,r,rest)=>({id:uid(),k:slug(n),s:+s||3,r:r||'10-12',rest:+rest||90,tp:3,done:0});
+function load(){try{const p=JSON.parse(localStorage.getItem('plan'));if(p&&p.days&&p.days.length==7)return p}catch(e){}
+ return{days:SEED.days.map((d,i)=>({t:d.t,a:d.a,items:SEED.items.filter(x=>x.d==i).map(x=>mk(x.n,x.s,x.r,x.rest))}))}}
+let plan=load(),cur=(new Date().getDay()+6)%7,mode='l',edit=false,fg='',fq='';
+const sv=()=>localStorage.setItem('plan',JSON.stringify(plan));
+let act=JSON.parse(localStorage.getItem('act')||'null'),hist=JSON.parse(localStorage.getItem('hist')||'[]'),fe='',fd='';
+if(!act)act={n:'Minha ficha',ini:Date.now(),ck:[],w:8};
+const sa=()=>{localStorage.setItem('act',JSON.stringify(act));localStorage.setItem('hist',JSON.stringify(hist))};sa();
+function newAct(n){if(act.ck.length)hist.push({n:act.n,ini:act.ini,fim:Date.now(),ck:act.ck.length});act={n,ini:Date.now(),ck:[],w:8};sa()}
+const wk=()=>Math.floor((Date.now()-act.ini)/6048e5)+1,dt=t=>new Date(t).toLocaleDateString('pt-BR');
+function ck(){const d=plan.days[cur];if(d.items.length&&d.items.every(x=>x.done>=x.s)){const k=new Date().toISOString().slice(0,10);if(!act.ck.includes(k)){act.ck.push(k);sa()}}}
+function ban(){const w=wk(),late=w>act.w;return`<div class=card style="display:block;${late?'border-color:var(--a)':''}"><small>${late?'⏰ <b style="color:var(--a)">Hora de trocar de ficha!</b> ':''}Ficha: ${esc(act.n)} · semana ${w} de ${act.w} · ${act.ck.length} treinos</small> <button style="float:right" onclick="openF()">📋 Fichas prontas</button></div>`}
+const td=new Date().toDateString();if(localStorage.getItem('ld')!==td){plan.days.forEach(d=>d.items.forEach(i=>i.done=0));localStorage.setItem('ld',td);sv()}
+let mOpen=false;
+const M=h=>{$('#mbox').innerHTML=h;$('#modal').style.display='block';$('#modal').scrollTop=0;if(!mOpen){mOpen=true;history.pushState({m:1},'')}},X=()=>{$('#modal').style.display='none';if(mOpen){mOpen=false;if(history.state&&history.state.m)history.back()}};
+window.addEventListener('popstate',()=>{if(mOpen){mOpen=false;$('#modal').style.display='none'}});
+try{const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;A&&A.addListener('backButton',()=>{if(mOpen)X();else history.back()})}catch(e){}
+        // --- NOTIFICAÇÃO NATIVA (funciona com o app em segundo plano) ---
+        function getLN() { return (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) || null; }
+        const TIMER_NOTIF_ID = 1001;
+        let nativeReady = false;
+
+        function toast(m) {
+            let t = document.getElementById('toastMsg');
+            if (!t) {
+                t = document.createElement('div'); t.id = 'toastMsg';
+                t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;background:#0f172a;border:1px solid #38bdf8;color:#fff;padding:12px;border-radius:10px;z-index:200;font-size:.85rem;white-space:pre-line';
+                document.body.appendChild(t);
+            }
+            t.innerText = m; t.style.display = 'block';
+            clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 9000);
+        }
+
+        async function ensureNative() {
+            const LN = getLN();
+            if (!LN) return 'sem_plugin';
+            try {
+                let p = await LN.checkPermissions();
+                if (p.display !== 'granted') p = await LN.requestPermissions();
+                if (p.display !== 'granted') return 'sem_permissao';
+                if (!nativeReady && window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'android') {
+                    await LN.createChannel({ id: 'timer_alarm', name: 'Fim do descanso', description: 'Avisa quando o descanso acaba',
+                        importance: 5, visibility: 1, vibration: true, lights: true });
+                    nativeReady = true;
+                }
+                try {
+                    const ex = await LN.checkExactNotificationSetting();
+                    if (ex.exact_alarm !== 'granted') return 'sem_alarme_exato';
+                } catch (e) {}
+                return 'ok';
+            } catch (e) { return 'erro: ' + ((e && e.message) || e); }
+        }
+
+        async function scheduleNative(endTime, label) {
+            const st = await ensureNative();
+            if (st === 'sem_plugin') { toast('⚠️ O alarme nativo não carregou. Reinstale o APK novo.'); return st; }
+            if (st === 'sem_permissao') { toast('⚠️ Notificações bloqueadas. Ative em Configurações > Apps > Ficha de Treino > Notificações.'); return st; }
+            if (st.indexOf('erro') === 0) { toast('⚠️ ' + st); return st; }
+            const LN = getLN();
+            try {
+                await LN.cancel({ notifications: [{ id: TIMER_NOTIF_ID }] });
+                await LN.schedule({ notifications: [{
+                    id: TIMER_NOTIF_ID,
+                    title: '⏰ Acabou o descanso!',
+                    body: 'Hora da próxima série. ' + (label || ''),
+                    channelId: 'timer_alarm',
+                    schedule: { at: new Date(endTime), allowWhileIdle: true }
+                }]});
+            } catch (e) { toast('⚠️ Erro ao agendar: ' + ((e && e.message) || e)); return 'erro'; }
+            if (st === 'sem_alarme_exato') toast('⚠️ "Alarmes e lembretes" está desativado: o aviso pode atrasar. Toque em 🔔 Testar alarme para abrir essa configuração.');
+            return st;
+        }
+
+        async function cancelNative() {
+            const LN = getLN();
+            if (!LN) return;
+            try { await LN.cancel({ notifications: [{ id: TIMER_NOTIF_ID }] }); } catch (e) {}
+        }
+
+        async function setupNative() { await ensureNative(); }
+
+        async function testAlarm() {
+            const st = await scheduleNative(Date.now() + 10000, 'Teste');
+            if (st === 'sem_alarme_exato') {
+                try { await getLN().changeExactNotificationSetting(); } catch (e) {}
+                return;
+            }
+            if (st === 'ok') toast('✅ Teste agendado.\nSaia do app agora e abra o Instagram: em 10 segundos deve tocar.');
+        }
+
+
+const idb=()=>new Promise(r=>{try{const q=indexedDB.open('fx',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const pg=async k=>{const d=await idb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}):null};
+const pp=async(k,v)=>{const d=await idb();if(d)d.transaction('p','readwrite').objectStore('p').put(v,k)};
+const rd=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
+async function shr(f){const u=await rd(f);return new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.8))};i.onerror=()=>r(u);i.src=u})}
+const ph=k=>k.startsWith('c-')?`<img class=ph data-c="${k}">`:`<img class=ph src="exercises/${k}.webp" loading=lazy onerror="this.style.opacity=.15">`;
+const fillC=()=>document.querySelectorAll('img[data-c]').forEach(async im=>{const v=await pg(im.dataset.c);if(v)im.src=v});
+function beep(n=3){try{const a=new(window.AudioContext||webkitAudioContext)();for(let i=0;i<n;i++){const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;const t=a.currentTime+i*.3;g.gain.setValueAtTime(.3,t);o.start(t);o.stop(t+.18)}}catch(e){}navigator.vibrate&&navigator.vibrate([200,100,200])}
+function tbuild(){const e=$('#timer');e.style.display='flex';e.innerHTML=`<span id=tt></span><span><button onclick="T.e+=15000;localStorage.setItem('tm',JSON.stringify(T));scheduleNative(T.e,T.l)">+15s</button> <button onclick="stopT()">Pular</button></span>`}
+function startT(sec,l){stopT(1);T={e:Date.now()+sec*1000,l};localStorage.setItem('tm',JSON.stringify(T));scheduleNative(T.e,l);tbuild();tick();ti=setInterval(tick,250)}
+function stopT(q){clearInterval(ti);T=null;localStorage.removeItem('tm');$('#timer').style.display='none';if(!q)cancelNative()}
+function tick(){if(!T)return;const r=Math.ceil((T.e-Date.now())/1000);if(r>0){const e=$('#tt');if(e)e.textContent='⏱ '+fm(r)+' · '+T.l;return}
+ clearInterval(ti);beep();$('#timer').innerHTML=`<span>✅ Acabou o descanso! ${esc(T.l)}</span><button onclick="stopT(1)">OK</button>`;T=null;localStorage.removeItem('tm');setTimeout(()=>{if(!T)$('#timer').style.display='none'},9000)}
+function render(){const d=plan.days[cur];$('#app').className=mode=='f'?'fotos':'';
+$('#app').innerHTML=`<header><div class=lg>FICHA <b>STUDIO</b></div><button class=pri onclick="newEx()">＋ Novo exercício</button></header>
+<h1>Seu treino, <span>do seu jeito.</span></h1>
+${ban()}
+<nav>${DN.map((n,i)=>`<button class="${i==cur?'pri':''}" onclick="cur=${i};edit=false;render()">${n.slice(0,3)}<small>${plan.days[i].items.length?plan.days[i].items.length+' ex.':'folga'}</small></button>`).join('')}</nav>
+<p class=m style="margin-top:10px">${DN[cur].toUpperCase()}</p>
+${edit?`<input class=in value="${esc(d.t)}" onchange="plan.days[cur].t=this.value;sv()"><input class=in value="${esc(d.a)}" placeholder="Aeróbico / observação" onchange="plan.days[cur].a=this.value;sv()">`:`<h2>${esc(d.t)||'Descanso'}</h2><p class=m>${d.a?'🔥 '+esc(d.a):''}</p>`}
+<div class=f><button class="${mode=='l'?'pri':''}" onclick="mode='l';render()">☰ Lista</button><button class="${mode=='f'?'pri':''}" onclick="mode='f';render()">📷 Fotos</button><button class="${edit?'pri':''}" onclick="edit=!edit;render()">✏️ Editar dia</button><button onclick="openAdd()">＋ Adicionar exercício</button></div>
+${d.items.map((it,i)=>{const c=find(it.k)||[it.k,'','',it.k];const sx=edit?`<div>SÉRIES<input type=number value=${it.s} onchange="upd(${i},'s',this.value)"></div><div>REPS<input value="${esc(it.r)}" onchange="upd(${i},'r',this.value)"></div><div>DESC. (s)<input type=number value=${it.rest} onchange="upd(${i},'rest',this.value)"></div><div>INTERV. REP (s)<input type=number value=${it.tp} onchange="upd(${i},'tp',this.value)"></div>`:`<div>SÉRIES<b>${it.s}</b></div><div>REPS<b>${esc(it.r)}</b></div><div>DESCANSO<b>${fm(it.rest)}</b></div><div>INTERVALO REP.<b>${it.tp}s</b></div>`;
+return`<div class=card><div class=pw onclick="zoom('${it.k}')">${ph(it.k)}</div><div class=inf><b>${i+1}. ${esc(c[0])}</b><br><small>${esc(c[1])}${c[2]?' • '+esc(c[2]):''}</small><div class=st>${sx}</div>
+<div class=dots>${Array.from({length:it.s},(_,j)=>`<span class="${j<it.done?'d':''}" onclick="dot(${i},${j})"></span>`).join('')} <small>${it.done}/${it.s} concluídas</small></div>
+<div class=bt><button onclick="startT(${it.rest},'${esc(c[0]).replace(/'/g,'')}')">⏰ Descanso</button><button id=rb${i} onclick="rep(${i})">Rep. 0</button><button class=pri onclick="mark(${i})">▷ Marcar série</button></div></div>${edit?`<button class=x onclick="rm(${i})">🗑</button>`:''}</div>`}).join('')||'<p class=m>Dia de descanso. Toque em “Adicionar exercício”.</p>'}
+<div class=f><button onclick="openImp()">📥 Importar ficha</button><button onclick="resetAll()">🔁 Zerar rotina</button><button onclick="testAlarm()">🔔 Testar alarme</button></div>`;fillC()}
+const it_=i=>plan.days[cur].items[i],nm=i=>(find(it_(i).k)||[it_(i).k])[0];
+function mark(i){const it=it_(i);if(it.done<it.s)it.done++;sv();ck();render();startT(it.rest,it.done<it.s?nm(i):'Fim de '+nm(i))}
+function dot(i,j){const it=it_(i);it.done=it.done==j+1?j:j+1;sv();render()}
+function upd(i,f,v){const it=it_(i);it[f]=f=='r'?v:(+v||it[f]);sv()}
+function rm(i){plan.days[cur].items.splice(i,1);sv();render()}
+function resetAll(){if(confirm('Zerar todas as séries marcadas?')){plan.days.forEach(d=>d.items.forEach(i=>i.done=0));sv();render()}}
+const rb=(i,n)=>{const e=$('#rb'+i);if(e)e.textContent='Rep. '+n+(R&&R.i==i?' ⏸':'')};
+function rep(i){if(R){const w=R.i==i;clearInterval(R.h);R=null;if(w){rb(i,0);return}}const tp=it_(i).tp;R={i,n:0,h:setInterval(()=>{R.n++;beep(1);rb(i,R.n)},tp*1000)};rb(i,0)}
+function zoom(k){const c=find(k);M(`<h3>${esc(c?c[0]:'')}</h3><div style="margin:8px 0">${ph(k).replace('class=ph','style="width:100%;border-radius:12px"')}</div><button onclick="X()">Fechar</button>`);fillC()}
+function openAdd(){fg='';fq='';M(`<h3>Adicionar a ${DN[cur]}</h3><input class=in placeholder="Buscar exercício" oninput="fq=this.value;addList()"><div class=chips id=ch></div><div id=res></div><button onclick="X()">Fechar</button>`);chips();addList()}
+function chips(){const gs=['Todos',...new Set(all().map(x=>x[1]))];$('#ch').innerHTML=gs.map(g=>`<button class="${(g=='Todos'?'':g)==fg?'pri':''}" onclick="fg='${g=='Todos'?'':g}';chips();addList()">${g}</button>`).join('')}
+function addList(){const ws=fq.split(/\s+/).map(slug).filter(Boolean);const r=all().filter(x=>(!fg||x[1]==fg)&&ws.every(w=>slug(x[0]+' '+x[1]+' '+x[2]).includes(w))).slice(0,60);
+$('#res').innerHTML=r.map(x=>`<div class=row onclick="pick('${x[3]}')">${ph(x[3])}<div><b>${esc(x[0])}</b><br><small>${esc(x[1])} • ${esc(x[2])}</small></div></div>`).join('')||'<p class=m>Nada encontrado.</p>';fillC()}
+function pick(k){const c=find(k);M(`<h3>${esc(c[0])}</h3>${ph(k).replace('class=ph','style="width:100%;border-radius:12px"')}<small>Séries</small><input class=in id=ps type=number value=3><small>Repetições</small><input class=in id=pr value="10-12"><small>Descanso entre séries (s)</small><input class=in id=pd type=number value=90><small>Intervalo entre repetições (s)</small><input class=in id=pt type=number value=3>
+<button class=pri onclick="addIt('${k}')">Adicionar a ${DN[cur]}</button> <button onclick="openAdd()">Voltar</button>`);fillC()}
+function addIt(k){const it=mk(k,$('#ps').value,$('#pr').value,$('#pd').value);it.k=k;it.tp=+$('#pt').value||3;plan.days[cur].items.push(it);sv();X();render()}
+function newEx(){const gs=[...new Set(all().map(x=>x[1]))];M(`<h3>Novo exercício</h3><input class=in id=nn placeholder="Nome"><input class=in id=ng list=gl placeholder="Grupo muscular"><datalist id=gl>${gs.map(g=>`<option value="${esc(g)}">`).join('')}</datalist><input class=in id=ne placeholder="Equipamento"><small>Foto (opcional)</small><input class=in id=nf type=file accept="image/*">
+<button class=pri onclick="saveNew()">Salvar e adicionar</button> <button onclick="X()">Cancelar</button>`)}
+async function saveNew(){const n=$('#nn').value.trim();if(!n)return;const k='c-'+slug(n)+'-'+uid().slice(0,3),f=$('#nf').files[0];if(f)await pp(k,await shr(f));
+custom.push([n,$('#ng').value.trim()||'Outros',$('#ne').value.trim(),k]);localStorage.setItem('custom',JSON.stringify(custom));pick(k)}
+function match(n){const cl=x=>slug(x.replace(/\([^)]*\)/g,'')),a=all(),s=cl(n);let b=a.find(x=>slug(x[0])==slug(n))||a.find(x=>cl(x[0])==s);if(b)return b[3];
+const tk=new Set(s.split('-')),sc=x=>{const u=new Set(cl(x[0]).split('-'));let i=0;tk.forEach(w=>u.has(w)&&i++);return i/Math.max(tk.size,u.size)};let best=null,bs=0;a.forEach(x=>{const v=sc(x);if(v>bs){bs=v;best=x}});return bs>=.6?best[3]:null}
+function parse(t){const days=DN.map(()=>({t:'Descanso',a:'',items:[]})),miss=[];let di=-1,ok=0;const dm=[/^segunda/,/^ter[cç]a/,/^quarta/,/^quinta/,/^sexta/,/^s[aá]bado/,/^domingo/];
+t.split(/\r?\n/).forEach(l=>{l=l.replace(/^[\s#*•\-\d.)]+/,'').replace(/\*+/g,'').trim();if(!l)return;const lc=l.toLowerCase().normalize('NFC'),j=dm.findIndex(r=>r.test(lc));
+if(j>=0&&!/\d\s*[x×]\s*\d/i.test(l)){di=j;const m=l.split(/\s*(?:—|–|\s-\s|:)\s*/).slice(1).join(' - ').trim();if(m)days[j].t=m;return}
+if(di<0)return;const m=l.match(/^(.+?)\s*(?:—|–|\s-\s|:)\s*(\d+)\s*[x×]\s*([0-9a-zA-Z\-\/]+)(.*)$/);if(!m){miss.push(l);return}
+const ex=m[4]||'',dm2=ex.match(/(?:desc[a-zçã]*\.?\s*[:=]?\s*)?(\d+)\s*(s|seg|min)\b/i),rest=dm2?(/min/i.test(dm2[2])?+dm2[1]*60:+dm2[1]):0,tm=ex.match(/(?:rep(?:eti[cç][aã]o|s)?|intervalo)\s*[:=]?\s*(\d+)\s*s/i);const k=match(m[1]);if(!k){miss.push(l);return}const it=mk(k,m[2],m[3],rest);it.k=k;if(tm)it.tp=+tm[1];days[di].items.push(it);ok++});return{days,miss,ok}}
+function promptTxt(){return`Monte minha ficha de treino semanal (segunda a domingo).\nMEUS DADOS: [escreva aqui objetivo, nível, dias que treino, equipamentos, lesões]\n\nResponda SOMENTE em texto, neste formato, sem explicações:\nSegunda-feira — Título do treino\nNome do exercício — 4x10\nOutro exercício — 3x12 — 60s\nTerça-feira — Descanso\n(e assim até Domingo. Depois de 4x10 vem o descanso entre as séries em segundos, como “— 90s”. Se quiser, o intervalo entre repetições: “— 90s — rep 3s”. Sempre informe o descanso de cada exercício.)\n\nUse SOMENTE nomes desta lista, escritos exatamente assim:\n`+all().map(x=>x[0]).join('; ')}
+function openImp(){M(`<h3>📥 Importar ficha</h3><small>1) Copie o prompt, preencha “MEUS DADOS” e cole na IA que quiser.</small><textarea class=in id=ip readonly>${esc(promptTxt())}</textarea><button onclick="cp('ip')">📋 Copiar prompt</button>
+<p class=m style="margin-top:10px">2) Cole aqui a ficha que a IA devolveu (ou escolha um .txt):</p><textarea class=in id=it placeholder="Segunda-feira — Peito e Tríceps&#10;Supino reto com halteres — 4x10"></textarea><input type=file accept=".txt,text/plain" onchange="rdTxt(this)">
+<button class=pri onclick="doImp()">Importar</button> <button onclick="X()">Fechar</button><div id=im class=m style="margin-top:8px;white-space:pre-wrap"></div>`)}
+function cp(id){const e=$('#'+id);e.removeAttribute('readonly');e.select();e.setSelectionRange(0,9e6);try{document.execCommand('copy')}catch(x){navigator.clipboard&&navigator.clipboard.writeText(e.value)}toast('✅ Copiado!')}
+async function rdTxt(i){if(i.files[0])$('#it').value=await i.files[0].text()}
+function doImp(){const r=parse($('#it').value);if(!r.ok){$('#im').textContent='❌ Não encontrei exercícios. Confira o formato.';return}if(!confirm('Substituir a semana atual por '+r.ok+' exercícios importados?'))return;
+plan.days=r.days;sv();newAct('Ficha importada');render();$('#im').textContent='✅ '+r.ok+' exercícios importados.'+(r.miss.length?'\nNão encontrados ('+r.miss.length+'):\n'+r.miss.join('\n'):'')}
+const EQN={H:'só halteres',HT:'halteres e fita (TRX)',PC:'peso do corpo, elástico e TRX',B:'só barra',M:'só aparelhos',MIX:'academia completa'};
+function openF(){fe='';fd='';M(`<h3>📋 Fichas prontas</h3><small>Montadas com recomendações gerais de treino de força: cada músculo ao menos 2×/semana quando possível, 10 a 20 séries semanais por músculo, 2 a 3 min de descanso nos exercícios principais e cerca de 1 min nos isolados. Aumente a carga quando completar o topo das repetições em todas as séries e troque de ficha a cada 6 a 10 semanas. Não substitui orientação de um profissional.</small><p class=m style="margin-top:8px">Equipamento</p><div class=chips id=fe></div><p class=m>Dias por semana</p><div class=chips id=fdd></div><div id=fl></div><p class=m style="margin-top:10px">Fichas anteriores</p><small>${hist.length?hist.slice(-5).reverse().map(h=>esc(h.n)+' · '+dt(h.ini)+' a '+dt(h.fim)+' · '+h.ck+' treinos').join('<br>'):'Nenhuma ainda.'}</small><div style="margin-top:10px"><button onclick="X()">Fechar</button></div>`);fch();fli()}
+function fch(){$('#fe').innerHTML=['',...Object.keys(EQN)].map(k=>`<button class="${k==fe?'pri':''}" onclick="fe='${k}';fch();fli()">${k?EQN[k]:'Todos'}</button>`).join('');$('#fdd').innerHTML=['',2,3,4,5,6].map(k=>`<button class="${k==fd?'pri':''}" onclick="fd='${k}';fch();fli()">${k||'Todos'}</button>`).join('')}
+function fli(){$('#fl').innerHTML=FICHAS.filter(f=>(!fe||f.eq==fe)&&(!fd||f.d==fd)).map(f=>`<div class=card style="display:block"><b>${esc(f.n)}</b><br><small>${f.d} dias por semana · ${f.lv}</small><p class=m style="margin:6px 0">${esc(f.ds)}</p><button onclick="fv('${f.id}')">Ver exercícios</button> <button class=pri onclick="fu('${f.id}')">Usar esta ficha</button></div>`).join('')||'<p class=m>Nenhuma ficha com esse filtro.</p>'}
+function fv(id){const f=FICHAS.find(x=>x.id==id);M(`<h3>${esc(f.n)}</h3>${f.days.map((d,i)=>d.i.length?`<p style="margin-top:8px"><b>${DN[i]}</b> · ${esc(d.t)}</p><small>${d.i.map(x=>esc((find(x[0])||[x[0]])[0])+' · '+x[1]+'x'+x[2]+' · '+fm(x[3])).join('<br>')}</small>`:'').join('')}<div style="margin-top:12px"><button class=pri onclick="fu('${id}')">Usar esta ficha</button> <button onclick="openF()">Voltar</button></div>`)}
+function fu(id){const f=FICHAS.find(x=>x.id==id);if(!confirm('Substituir a semana atual pela ficha “'+f.n+'”?'))return;plan.days=f.days.map(d=>({t:d.t,a:d.a,items:d.i.map(x=>{const it=mk(x[0],x[1],x[2],x[3]);it.k=x[0];return it})}));sv();newAct(f.n);X();render()}
+if(T){tbuild();tick();ti=setInterval(tick,250)}setupNative();render();
+</script></body></html>
